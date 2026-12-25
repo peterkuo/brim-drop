@@ -4,16 +4,49 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="author" content="TaiOne">
-  <meta name="theme-color" content="#f5f3ec">
-  <meta name="description" content="brim-drop — a simple offline counter for phones, tablets and desktops.">
+  <meta name="theme-color" content="#eef2f1">
+  <meta name="description" content="BRIM — Hold to drop water, cancel waves in the trough, push surface tension to 99.8%, and pass the brim cup URL to friends.">
   <meta property="og:type" content="website">
-  <meta property="og:title" content="brim-drop">
-  <meta property="og:description" content="brim-drop — a simple offline counter for phones, tablets and desktops.">
-  <title>brim-drop</title>
+  <meta property="og:title" content="BRIM">
+  <meta property="og:description" content="BRIM — Hold to drop water, cancel waves in the trough, push surface tension to 99.8%, and pass the brim cup URL to friends.">
+  <title>BRIM</title>
   <meta name="robots" content="noindex">
   <style>
-:root { --bg:#f5f3ec; --surface:#fffef9; --ink:#2c382f; --accent:#345747; --line:#e5e5dc; --radius:12px; --tap-min:44px; font: 100%/1.5 system-ui,sans-serif; background:var(--bg); color:var(--ink) }
-* { box-sizing:border-box }
+:root {
+  --bg: #eef2f1;
+  --bg-glow: #fafcfb;
+  --surface: rgba(255, 255, 255, 0.86);
+  --surface-solid: #fafcfb;
+  --ink: #1e2a28;
+  --muted: #526360;
+  --accent: #1d5d6b;
+  --accent-ink: #ffffff;
+  --gold: #a97814;
+  --line: rgba(30, 56, 56, 0.14);
+  --btn-bg: rgba(214, 224, 222, 0.78);
+  --radius: 14px;
+  --tap-min: 44px;
+  font: 100%/1.45 system-ui, -apple-system, sans-serif;
+  background: var(--bg);
+  color: var(--ink);
+}
+
+:root[data-dome="true"] {
+  --bg: #111c22;
+  --bg-glow: #1b2f38;
+  --surface: rgba(19, 34, 42, 0.88);
+  --surface-solid: #16262e;
+  --ink: #ecf4f6;
+  --muted: #9eb7be;
+  --accent: #3ea8bd;
+  --accent-ink: #0b181e;
+  --gold: #ecc968;
+  --line: rgba(218, 240, 248, 0.18);
+  --btn-bg: rgba(255, 255, 255, 0.12);
+}
+
+* { box-sizing: border-box }
+
 /* Keep the backdrop full-bleed and the header below the upper blur. */
 :root { --top-gap: 40px }
 @supports (height: 1svh) {
@@ -22,77 +55,539 @@
 @media (max-height: 500px) {
   :root { --top-gap: 28px }
 }
-body { margin:0; padding:calc(env(safe-area-inset-top,0px) + var(--top-gap)) max(14px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left)); min-height:100vh; min-height:100dvh; display:grid; justify-items:center }
-main { width:min(100%,44rem); min-width:0; display:grid; grid-template-rows:auto 1fr auto auto; gap:clamp(10px,2vh,24px) }
-header,form,section { display:flex; gap:10px; align-items:center; justify-content:space-between }
-strong { overflow-wrap:anywhere }
-header small { margin-inline-end:auto }
-button,select,#offline { min-width:44px; min-height:46px; font:inherit; border:0; border-radius:12px; background:#e5e5dc; color:inherit; padding:8px; cursor:pointer; touch-action:manipulation }
-select { max-width:35%; font-size:1rem }
-#language { min-width:max(7.4rem,112px); max-width:none; white-space:nowrap }
-button:active { filter:brightness(.88) }
-:focus-visible { outline:3px solid #246454; outline-offset:2px }
-output { place-self:center; font:500 clamp(2rem,14vmin,7rem)/1.2 system-ui; font-variant-numeric:tabular-nums; overflow-wrap:anywhere; max-width:100% }
-section button { flex:1; font-size:2.5rem; min-height:clamp(64px,17vh,160px) }
-#add { background:#345747; color:white }
-dialog { color:inherit; width:min(92vw,28rem); max-height:86dvh; overflow:auto; border:0; border-radius:18px; background:#fffef9; padding:20px }
-dialog::backdrop { background:#262d294d }
-h2 { margin:0 }
-h3 { margin-bottom:.25rem }
-p { margin-top:.25rem }
-#offline { display:block; margin-top:1rem; text-align:center }
-footer { border-top:1px solid #d3d3c9; margin-top:1.5rem; padding-top:1rem; font-size:.92rem }
-footer a,summary { color:#345747; cursor:pointer }
-pre { white-space:pre-wrap; overflow-wrap:anywhere }
+
+html {
+  background: var(--bg);
+}
+
+body {
+  margin: 0;
+  padding: calc(env(safe-area-inset-top, 0px) + var(--top-gap))
+    max(12px, env(safe-area-inset-right))
+    max(12px, env(safe-area-inset-bottom))
+    max(12px, env(safe-area-inset-left));
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: grid;
+  justify-items: center;
+  background: radial-gradient(circle at 50% 38%, var(--bg-glow), var(--bg) 72%);
+  color: var(--ink);
+  transition: background 0.55s ease, color 0.4s ease;
+  overflow-x: hidden;
+}
+
+main {
+  width: min(100%, 42rem);
+  min-width: 0;
+  height: calc(100dvh - env(safe-area-inset-top, 0px) - var(--top-gap) - max(12px, env(safe-area-inset-bottom)));
+  min-height: 430px;
+  display: grid;
+  grid-template-rows: auto auto minmax(220px, 1fr) auto;
+  gap: clamp(6px, 1.4vh, 14px);
+}
+
+header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+}
+
+.brand {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-width: 0;
+}
+
+.brand strong {
+  font-size: 1.15rem;
+  letter-spacing: 0.08em;
+  font-weight: 750;
+}
+
+.brand small,
+.byline {
+  font-size: 0.78rem;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.header-tools {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-inline-start: auto;
+  min-width: 0;
+}
+
+button,
+select,
+#offline {
+  min-width: 44px;
+  min-height: 44px;
+  font: inherit;
+  border: 0;
+  border-radius: 12px;
+  background: var(--btn-bg);
+  color: inherit;
+  padding: 8px 12px;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: filter 0.12s ease, opacity 0.15s ease, background 0.25s ease;
+}
+
+button:disabled {
+  opacity: 0.48;
+  cursor: default;
+}
+
+button:not(:disabled):active { filter: brightness(0.88) }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px }
+
+.icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  width: 44px;
+  height: 44px;
+  font-weight: 600;
+}
+
+#language {
+  min-width: max(6.8rem, 108px);
+  max-width: 9.2rem;
+  font-size: 0.9rem;
+  padding: 8px 8px;
+  white-space: nowrap;
+}
+
+.hud {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+
+.mode-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+}
+
+.segmented {
+  display: inline-flex;
+  padding: 3px;
+  border-radius: 12px;
+  background: var(--btn-bg);
+  gap: 2px;
+}
+
+.seg-btn {
+  min-height: 36px;
+  min-width: 0;
+  padding: 5px 12px;
+  border-radius: 9px;
+  background: transparent;
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.seg-btn.active {
+  background: var(--surface-solid);
+  color: var(--ink);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+}
+
+.vessel-meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.86rem;
+  color: var(--muted);
+  min-width: 0;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.badge {
+  display: inline-block;
+  font-size: 0.75rem;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+}
+
+.relay-badge {
+  color: var(--gold);
+  border-color: currentColor;
+}
+
+.readout-row {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+  min-width: 0;
+}
+
+.metric {
+  display: grid;
+  gap: 0;
+  min-width: 0;
+}
+
+.metric-right {
+  text-align: end;
+}
+
+.metric-label {
+  font-size: 0.74rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+output {
+  font: 600 clamp(1.7rem, 6.2vmin, 2.55rem)/1.08 system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+:root[data-dome="true"] #fillReadout {
+  color: var(--gold);
+}
+
+.sub-status {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 22px;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+.combo-pill {
+  font-weight: 600;
+  color: var(--gold);
+  font-variant-numeric: tabular-nums;
+}
+
+.best-meta {
+  margin-inline-start: auto;
+  font-variant-numeric: tabular-nums;
+}
+
+.stage-wrap {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  min-height: 220px;
+  border-radius: 20px;
+  border: 1px solid var(--line);
+  background: radial-gradient(circle at 50% 42%, rgba(255, 255, 255, 0.25), transparent 72%);
+  overflow: hidden;
+}
+
+:root[data-dome="true"] .stage-wrap {
+  background: radial-gradient(circle at 50% 34%, rgba(68, 174, 198, 0.14), rgba(0, 0, 0, 0.18) 76%);
+}
+
+#stage {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: pointer;
+}
+
+.result-card {
+  position: absolute;
+  inset-inline: 12px;
+  bottom: 12px;
+  background: var(--surface);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 12px 14px;
+  display: grid;
+  gap: 10px;
+  max-height: calc(100% - 24px);
+  overflow-y: auto;
+}
+
+.result-card[hidden] { display: none }
+
+.result-head h3 {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.result-head p {
+  margin: 3px 0 0;
+  font-size: 0.88rem;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.relay-url-row {
+  display: flex;
+  gap: 6px;
+  min-width: 0;
+}
+
+.relay-url-row[hidden] { display: none }
+
+.relay-url-row input {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--surface-solid);
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.84rem;
+  padding: 8px 10px;
+}
+
+.result-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.result-actions button {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: 0.9rem;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.action-bar {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 10px;
+  min-width: 0;
+}
+
+.action-bar button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 50px;
+  font-weight: 600;
+  font-size: 0.95rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.btn-primary {
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+
+.btn-secondary {
+  background: var(--btn-bg);
+  color: var(--ink);
+}
+
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: max(20px, env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  background: var(--ink);
+  color: var(--bg);
+  padding: 8px 14px;
+  border-radius: 999px;
+  font-size: 0.86rem;
+  font-weight: 600;
+  max-width: calc(100vw - 32px);
+  text-align: center;
+  z-index: 40;
+  pointer-events: none;
+}
+
+.toast[hidden] { display: none }
+
+dialog {
+  color: var(--ink);
+  width: min(92vw, 28rem);
+  max-height: 86dvh;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--surface-solid);
+  padding: 20px;
+}
+
+dialog::backdrop { background: rgba(14, 24, 28, 0.48) }
+dialog form { display: flex; align-items: center; justify-content: space-between; gap: 10px }
+h2 { margin: 0 }
+h3 { margin-bottom: 0.25rem }
+p { margin-top: 0.35rem; font-size: 0.94rem; line-height: 1.55 }
+#offline { display: block; margin-top: 1rem; text-align: center; text-decoration: none; overflow-wrap: anywhere }
+footer { border-top: 1px solid var(--line); margin-top: 1.5rem; padding-top: 1rem; font-size: 0.9rem }
+footer a, summary { color: var(--accent); cursor: pointer }
+pre { white-space: pre-wrap; overflow-wrap: anywhere }
 
 #update[hidden] { display: none }
-#update { max-width:100%; padding:8px 12px; border-radius:10px; background:#e5e5dc; overflow-wrap:anywhere }
-#update:disabled { opacity:.6 }
-#updateStatus:not(:empty) { display:block; margin-block:6px; font-size:.94rem }
-#offline { overflow-wrap:anywhere }
+#update { max-width: 100%; padding: 8px 12px; border-radius: 10px; background: var(--btn-bg); overflow-wrap: anywhere }
+#update:disabled { opacity: 0.6 }
+#updateStatus:not(:empty) { display: block; margin-block: 6px; font-size: 0.92rem }
 
 /* Keep the release chooser inside Help. Allow long labels and large text. */
-#versions { margin-block:1rem; border-block:1px solid var(--line,#d3d3c9); overflow-wrap:anywhere }
-#versions summary { display:list-item; margin:0; padding-block:12px; min-height:46px; font-weight:600; cursor:pointer }
-#versions[open] { padding-bottom:10px }
-#versions p { margin:6px 0 12px; font-size:.94rem; line-height:1.5 }
-.current-version { font-weight:600 }
-#pastVersions { list-style:none; padding:0; margin:0 }
-#pastVersions li { display:flex; align-items:center; gap:6px; padding:8px 0; border-top:1px solid var(--line,#d3d3c9); flex-wrap:wrap }
-#pastVersions div { flex:1 0 6rem; font-weight:600; font-variant-numeric:tabular-nums }
-#pastVersions time { display:block; font-weight:400; font-size:.85rem; color:var(--soft,inherit) }
-#pastVersions a,#allVersions { display:flex; align-items:center; justify-content:center; font:inherit; color:inherit; background:var(--line,#e5e5dc); text-decoration:none; padding:8px 12px; border-radius:12px; min-width:48px; min-height:44px; text-align:center; touch-action:manipulation }
-#pastVersions span { display:flex; flex-wrap:wrap; gap:6px; flex:2 0 max-content; max-width:100% }
-#pastVersions a { flex:1 0 auto; min-width:4rem; max-width:100%; overflow-wrap:break-word }
-#allVersions { width:100%; margin-top:4px; cursor:pointer }
-#versions [hidden] { display:none }
-#versions :focus-visible { outline:2px solid currentColor; outline-offset:-2px }
-#pastVersions a:active { opacity:.72 }
+#versions { margin-block: 1rem; border-block: 1px solid var(--line); overflow-wrap: anywhere }
+#versions summary { display: list-item; margin: 0; padding-block: 12px; min-height: 46px; font-weight: 600; cursor: pointer }
+#versions[open] { padding-bottom: 10px }
+#versions p { margin: 6px 0 12px; font-size: 0.92rem; line-height: 1.5 }
+.current-version { font-weight: 600 }
+#pastVersions { list-style: none; padding: 0; margin: 0 }
+#pastVersions li { display: flex; align-items: center; gap: 6px; padding: 8px 0; border-top: 1px solid var(--line); flex-wrap: wrap }
+#pastVersions div { flex: 1 0 6rem; font-weight: 600; font-variant-numeric: tabular-nums }
+#pastVersions time { display: block; font-weight: 400; font-size: 0.85rem; color: var(--muted) }
+#pastVersions a, #allVersions { display: flex; align-items: center; justify-content: center; font: inherit; color: inherit; background: var(--btn-bg); text-decoration: none; padding: 8px 12px; border-radius: 12px; min-width: 48px; min-height: 44px; text-align: center; touch-action: manipulation }
+#pastVersions span { display: flex; flex-wrap: wrap; gap: 6px; flex: 2 0 max-content; max-width: 100% }
+#pastVersions a { flex: 1 0 auto; min-width: 4rem; max-width: 100%; overflow-wrap: break-word }
+#allVersions { width: 100%; margin-top: 4px; cursor: pointer }
+#versions [hidden] { display: none }
+#versions :focus-visible { outline: 2px solid currentColor; outline-offset: -2px }
+#pastVersions a:active { opacity: 0.72 }
+
+@media (max-width: 420px) {
+  .brand strong { font-size: 1.05rem }
+  #language { min-width: 5.8rem; max-width: 7.4rem; font-size: 0.82rem }
+  .action-bar { grid-template-columns: 1fr 1.35fr }
+}
+
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important }
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
 </style>
 </head>
 <body>
   <main>
     <header>
-      <strong dir="ltr">brim-drop</strong>
-      <small id="version" dir="ltr"></small>
-      <select id="language" aria-label="Language"></select>
-      <button id="help" aria-label="Help" aria-haspopup="dialog">?</button>
+      <div class="brand">
+        <strong dir="ltr">BRIM</strong>
+        <small id="version" dir="ltr">v001 · Beta</small>
+        <span class="byline" dir="ltr">by TaiOne</span>
+      </div>
+      <div class="header-tools">
+        <button id="sound" type="button" class="icon-btn" aria-label="Sound" aria-pressed="false">
+          <svg id="soundOnIcon" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M11 5L6 9H3v6h3l5 4V5z"></path>
+            <path d="M15.5 8.5a5 5 0 0 1 0 7"></path>
+            <path d="M18.8 5.5a9.5 9.5 0 0 1 0 13"></path>
+          </svg>
+          <svg id="soundOffIcon" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" hidden>
+            <path d="M11 5L6 9H3v6h3l5 4V5z"></path>
+            <path d="M22 9l-6 6"></path>
+            <path d="M16 9l6 6"></path>
+          </svg>
+        </button>
+        <select id="language" aria-label="Language"></select>
+        <button id="help" type="button" class="icon-btn" aria-label="Help" aria-haspopup="dialog">?</button>
+      </div>
     </header>
-    <output id="value" dir="ltr">0</output>
-    <section dir="ltr">
-      <button id="subtract" aria-label="−1">−</button>
-      <button id="add" aria-label="+1">+</button>
-    </section>
-    <button id="reset" data-text="clear">Clear</button>
+
+    <div class="hud">
+      <div class="mode-row">
+        <div class="segmented" role="group" aria-label="Mode">
+          <button id="modeEndless" type="button" class="seg-btn active" data-text="modeEndless">Endless</button>
+          <button id="modeDaily" type="button" class="seg-btn" data-text="modeDaily">Daily</button>
+        </div>
+        <div class="vessel-meta">
+          <span id="vesselName">Narrow Flask</span>
+          <span id="relayBadge" class="badge relay-badge" hidden></span>
+        </div>
+      </div>
+      <div class="readout-row">
+        <div class="metric">
+          <span class="metric-label" data-text="fillLabel">Fill</span>
+          <output id="fillReadout" dir="ltr">46.0%</output>
+        </div>
+        <div class="metric metric-right">
+          <span class="metric-label" data-text="scoreLabel">Score</span>
+          <output id="scoreReadout" dir="ltr">0</output>
+        </div>
+      </div>
+      <div class="sub-status">
+        <span id="comboBadge" class="combo-pill" hidden></span>
+        <span id="bestReadout" class="best-meta" dir="ltr"></span>
+      </div>
+    </div>
+
+    <div class="stage-wrap">
+      <canvas id="stage" tabindex="0" aria-label="BRIM glass vessel"></canvas>
+      <section id="resultCard" class="result-card" aria-live="polite" hidden>
+        <div class="result-head">
+          <h3 id="resultTitle"></h3>
+          <p id="resultStats"></p>
+        </div>
+        <div id="relayUrlRow" class="relay-url-row" hidden>
+          <input id="relayUrlInput" type="text" readonly aria-label="Relay link" dir="ltr">
+          <button id="copyRelayBtn" type="button" class="btn-secondary" data-text="copyLink">Copy link</button>
+        </div>
+        <div class="result-actions">
+          <button id="copyReportBtn" type="button" class="btn-secondary" data-text="copyReport">Copy report</button>
+          <button id="continueBtn" type="button" class="btn-secondary" data-text="keepDropping" hidden>Keep dropping</button>
+          <button id="retryBtn" type="button" class="btn-primary" data-text="newCup">New cup</button>
+        </div>
+      </section>
+    </div>
+
+    <div class="action-bar">
+      <button id="newCup" type="button" class="btn-secondary">
+        <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3 12a9 9 0 1 0 3-6.7L3 8"></path>
+          <path d="M3 3v5h5"></path>
+        </svg>
+        <span data-text="newCup">New cup</span>
+      </button>
+      <button id="passCup" type="button" class="btn-primary" disabled>
+        <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="18" cy="5" r="3"></circle>
+          <circle cx="6" cy="12" r="3"></circle>
+          <circle cx="18" cy="19" r="3"></circle>
+          <path d="M8.6 13.5l6.8 4"></path>
+          <path d="M15.4 6.5l-6.8 4"></path>
+        </svg>
+        <span id="passCupLabel" data-text="passCup">Pass at 80%</span>
+      </button>
+    </div>
   </main>
+
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
   <dialog aria-labelledby="guide">
     <form method="dialog">
       <h2 id="guide" data-text="help">Help</h2>
       <button id="close" aria-label="Close">×</button>
     </form>
+    <p data-text="gameRules"></p>
     <p data-text="fixedVersion"></p>
     <footer>
       <p data-text="author"></p>
@@ -154,7 +649,44 @@ const messages = {
     "checking": "Checking…",
     "latest": "Already up to date.",
     "updated": "Update saved. It will apply next time you open the app.",
-    "updateFailed": "Update failed. Try again when online."
+    "updateFailed": "Update failed. Try again when online.",
+    "modeEndless": "Endless",
+    "modeDaily": "Daily",
+    "vesselNarrow": "Narrow Flask",
+    "vesselWine": "Wide Wineglass",
+    "vesselTube": "Tilted Tube",
+    "vesselBeaker": "Lab Beaker",
+    "vesselDaily": "Daily Vessel",
+    "fillLabel": "Fill",
+    "scoreLabel": "Score",
+    "bestLabel": "Best",
+    "dropsLabel": "Drops",
+    "cancelsLabel": "Cancels",
+    "newCup": "New cup",
+    "passCup": "Pass cup",
+    "passAt80": "Pass at 80%",
+    "dropFirst": "Drop 1 first",
+    "keepDropping": "Keep dropping",
+    "copyLink": "Copy link",
+    "copyReport": "Copy report",
+    "copied": "Relay link copied",
+    "reportCopied": "Report copied",
+    "copyFailed": "Copy failed",
+    "relayTag": "Relay",
+    "relayReady": "Relay ready",
+    "relayLinkLabel": "Relay URL",
+    "relayHint": "Drop at least once without spilling to pass it back",
+    "holdHint": "Hold to grow · Release in the wave trough",
+    "floatCancel": "Calm",
+    "floatDome": "95% Dome",
+    "floatGold": "99.8% Gold",
+    "spilled": "Spilled",
+    "spillVolume": "Surface tension broke",
+    "spillPeak": "Peak splash overflow",
+    "spillRim": "Wave spilled the rim",
+    "soundToggle": "Toggle sound",
+    "stageAria": "BRIM vessel — press and hold to drop water",
+    "gameRules": "Hold anywhere on the glass (or hold Space/Enter) to grow a droplet. Release in the wave trough to cancel ripples and push past 95% into the rainbow surface-tension dome (max 99.8%). Above 80%, tap Pass cup to copy a relay URL — friends must land at least one safe drop before passing it back."
   },
   "zh-TW": {
     "name": "繁體中文",
@@ -184,7 +716,44 @@ const messages = {
     "checking": "檢查中…",
     "latest": "已是最新版。",
     "updated": "新版已下載，下次開啟時生效。",
-    "updateFailed": "更新失敗，請確認連線後再試。"
+    "updateFailed": "更新失敗，請確認連線後再試。",
+    "modeEndless": "無盡",
+    "modeDaily": "每日",
+    "vesselNarrow": "窄口瓶",
+    "vesselWine": "寬酒杯",
+    "vesselTube": "傾斜試管",
+    "vesselBeaker": "燒杯",
+    "vesselDaily": "每日異形杯",
+    "fillLabel": "水位",
+    "scoreLabel": "分數",
+    "bestLabel": "最佳",
+    "dropsLabel": "落滴",
+    "cancelsLabel": "消浪",
+    "newCup": "下一杯",
+    "passCup": "收手丟給朋友",
+    "passAt80": "80% 可傳杯",
+    "dropFirst": "先滴一滴",
+    "keepDropping": "繼續挑戰",
+    "copyLink": "複製連結",
+    "copyReport": "複製戰報",
+    "copied": "接力連結已複製",
+    "reportCopied": "戰報已複製",
+    "copyFailed": "複製失敗",
+    "relayTag": "接力",
+    "relayReady": "可反傳接力杯",
+    "relayLinkLabel": "接力連結",
+    "relayHint": "至少安全落滴一次才能反傳",
+    "holdHint": "按住蓄力・抓準波谷放開消浪",
+    "floatCancel": "波谷消浪",
+    "floatDome": "彩虹穹頂",
+    "floatGold": "黃金穹頂 99.8%",
+    "spilled": "溢出了",
+    "spillVolume": "超過表面張力極限",
+    "spillPeak": "波峰砸落飛濺溢出",
+    "spillRim": "浪峰翻出杯口",
+    "soundToggle": "切換音效",
+    "stageAria": "極限張力玻璃容器，按住凝聚水珠並放開落滴",
+    "gameRules": "按住玻璃容器（或按住空白鍵 / Enter）凝聚水珠，放開垂直墜落。在波峰砸大水珠容易飛濺溢出；抓準「波谷瞬間」落滴可物理抵消波浪讓液面平靜。突破 95% 進入彩虹折射穹頂區（極限 99.8%），分數指數暴增！滿 80% 可點「收手丟給朋友」，將杯型、水位與接力次數壓進連結傳給朋友接力。"
   },
   "zh-CN": {
     "name": "简体中文",
@@ -214,7 +783,44 @@ const messages = {
     "checking": "检查中…",
     "latest": "已是最新版。",
     "updated": "新版已下载，下次打开时生效。",
-    "updateFailed": "更新失败，请检查网络后重试。"
+    "updateFailed": "更新失败，请检查网络后重试。",
+    "modeEndless": "无尽",
+    "modeDaily": "每日",
+    "vesselNarrow": "窄口瓶",
+    "vesselWine": "宽酒杯",
+    "vesselTube": "倾斜试管",
+    "vesselBeaker": "烧杯",
+    "vesselDaily": "每日异形杯",
+    "fillLabel": "水位",
+    "scoreLabel": "分数",
+    "bestLabel": "最佳",
+    "dropsLabel": "落滴",
+    "cancelsLabel": "消浪",
+    "newCup": "下一杯",
+    "passCup": "传给朋友",
+    "passAt80": "80% 可传杯",
+    "dropFirst": "先滴一滴",
+    "keepDropping": "继续挑战",
+    "copyLink": "复制链接",
+    "copyReport": "复制战报",
+    "copied": "接力链接已复制",
+    "reportCopied": "战报已复制",
+    "copyFailed": "复制失败",
+    "relayTag": "接力",
+    "relayReady": "可反传接力杯",
+    "relayLinkLabel": "接力链接",
+    "relayHint": "至少安全落滴一次才能反传",
+    "holdHint": "按住蓄力・波谷松开消浪",
+    "floatCancel": "波谷消浪",
+    "floatDome": "彩虹穹顶",
+    "floatGold": "黄金穹顶 99.8%",
+    "spilled": "溢出了",
+    "spillVolume": "超过表面张力极限",
+    "spillPeak": "波峰砸落飞溅溢出",
+    "spillRim": "浪峰翻出杯口",
+    "soundToggle": "切换音效",
+    "stageAria": "极限张力玻璃容器，按住凝聚水珠并松开落滴",
+    "gameRules": "按住玻璃容器蓄力凝聚水珠，松开垂直坠落。波谷落滴可抵消波浪，推破 95% 进入彩虹折射穹顶（最高 99.8%）。满 80% 可生成接力链接传给朋友。"
   },
   "ja": {
     "name": "日本語",
@@ -244,7 +850,44 @@ const messages = {
     "checking": "確認中…",
     "latest": "最新のバージョンです。",
     "updated": "次回起動時に新しいバージョンが適用されます。",
-    "updateFailed": "更新できませんでした。接続を確認して再試行してください。"
+    "updateFailed": "更新できませんでした。接続を確認して再試行してください。",
+    "modeEndless": "エンドレス",
+    "modeDaily": "デイリー",
+    "vesselNarrow": "細口フラスコ",
+    "vesselWine": "ワイングラス",
+    "vesselTube": "傾斜試験管",
+    "vesselBeaker": "ビーカー",
+    "vesselDaily": "今日の器",
+    "fillLabel": "水位",
+    "scoreLabel": "スコア",
+    "bestLabel": "最高",
+    "dropsLabel": "滴数",
+    "cancelsLabel": "消波",
+    "newCup": "次の器",
+    "passCup": "友達に回す",
+    "passAt80": "80%でパス",
+    "dropFirst": "まず1滴",
+    "keepDropping": "続ける",
+    "copyLink": "リンクコピー",
+    "copyReport": "戦報コピー",
+    "copied": "リンクをコピー",
+    "reportCopied": "戦報をコピー",
+    "copyFailed": "コピー失敗",
+    "relayTag": "リレー",
+    "relayReady": "パス準備完了",
+    "relayLinkLabel": "リレーURL",
+    "relayHint": "こぼさず1滴落としてから返送",
+    "holdHint": "長押しで水滴・波の谷で離す",
+    "floatCancel": "消波",
+    "floatDome": "虹のドーム",
+    "floatGold": "黄金 99.8%",
+    "spilled": "溢れた",
+    "spillVolume": "張力の限界を超えた",
+    "spillPeak": "波頭で飛散",
+    "spillRim": "縁を越えた",
+    "soundToggle": "音声切替",
+    "stageAria": "BRIM ガラス容器",
+    "gameRules": "画面を長押しして水滴を作り、波の谷で離して波を打ち消します。95%超で虹のドーム（最大99.8%）、80%以上で友達へURLリレーできます。"
   },
   "ko": {
     "name": "한국어",
@@ -274,7 +917,44 @@ const messages = {
     "checking": "확인 중…",
     "latest": "최신 버전입니다.",
     "updated": "새 버전은 다음에 열 때 적용됩니다.",
-    "updateFailed": "업데이트에 실패했습니다. 연결을 확인하고 다시 시도하세요."
+    "updateFailed": "업데이트에 실패했습니다. 연결을 확인하고 다시 시도하세요.",
+    "modeEndless": "무한",
+    "modeDaily": "데일리",
+    "vesselNarrow": "좁은 플라스크",
+    "vesselWine": "와인잔",
+    "vesselTube": "기운 시험관",
+    "vesselBeaker": "비커",
+    "vesselDaily": "오늘의 컵",
+    "fillLabel": "수위",
+    "scoreLabel": "점수",
+    "bestLabel": "최고",
+    "dropsLabel": "방울",
+    "cancelsLabel": "상쇄",
+    "newCup": "새 컵",
+    "passCup": "친구에게 넘기기",
+    "passAt80": "80%에 넘기기",
+    "dropFirst": "한 방울 먼저",
+    "keepDropping": "계속하기",
+    "copyLink": "링크 복사",
+    "copyReport": "기록 복사",
+    "copied": "링크 복사됨",
+    "reportCopied": "기록 복사됨",
+    "copyFailed": "복사 실패",
+    "relayTag": "릴레이",
+    "relayReady": "넘기기 준비",
+    "relayLinkLabel": "릴레이 URL",
+    "relayHint": "넘기려면 한 방울 이상 안전하게 떨어뜨리세요",
+    "holdHint": "길게 눌러 방울 키우기 · 골짜기에서 놓기",
+    "floatCancel": "상쇄",
+    "floatDome": "무지개 돔",
+    "floatGold": "골드 99.8%",
+    "spilled": "넘쳤어요",
+    "spillVolume": "표면장력 한계 초과",
+    "spillPeak": "파도 마루에서 튐",
+    "spillRim": "가장자리를 넘음",
+    "soundToggle": "소리 전환",
+    "stageAria": "BRIM 유리컵",
+    "gameRules": "길게 눌러 물방울을 키우고 파도 골에서 놓아 물결을 잠재우세요. 95%를 넘기면 무지개 돔, 80% 이상에서 URL 릴레이가 열립니다."
   },
   "es": {
     "name": "Español",
@@ -304,7 +984,44 @@ const messages = {
     "checking": "Buscando…",
     "latest": "Ya tienes la última versión.",
     "updated": "La actualización se aplicará la próxima vez que abras la aplicación.",
-    "updateFailed": "No se pudo actualizar. Comprueba la conexión y vuelve a intentarlo."
+    "updateFailed": "No se pudo actualizar. Comprueba la conexión y vuelve a intentarlo.",
+    "modeEndless": "Infinito",
+    "modeDaily": "Diario",
+    "vesselNarrow": "Matraz",
+    "vesselWine": "Copa ancha",
+    "vesselTube": "Tubo inclinado",
+    "vesselBeaker": "Vaso",
+    "vesselDaily": "Vaso diario",
+    "fillLabel": "Nivel",
+    "scoreLabel": "Puntos",
+    "bestLabel": "Mejor",
+    "dropsLabel": "Gotas",
+    "cancelsLabel": "Calmas",
+    "newCup": "Otro vaso",
+    "passCup": "Pasar vaso",
+    "passAt80": "Pasar al 80%",
+    "dropFirst": "1 gota primero",
+    "keepDropping": "Seguir",
+    "copyLink": "Copiar enlace",
+    "copyReport": "Copiar resumen",
+    "copied": "Enlace copiado",
+    "reportCopied": "Resumen copiado",
+    "copyFailed": "Error al copiar",
+    "relayTag": "Relevo",
+    "relayReady": "Listo para pasar",
+    "relayLinkLabel": "Enlace de relevo",
+    "relayHint": "Deja caer una gota sin derramar",
+    "holdHint": "Mantén y suelta en el valle",
+    "floatCancel": "Calma",
+    "floatDome": "Cúpula 95%",
+    "floatGold": "Oro 99.8%",
+    "spilled": "Derrame",
+    "spillVolume": "Tensión rota",
+    "spillPeak": "Salpicadura en cresta",
+    "spillRim": "Ola sobre el borde",
+    "soundToggle": "Sonido",
+    "stageAria": "Vaso BRIM",
+    "gameRules": "Mantén pulsado para crear una gota y suelta en el valle para calmar las olas. Supera el 95% para la cúpula irisada y pasa el enlace desde el 80%."
   },
   "pt": {
     "name": "Português",
@@ -334,7 +1051,44 @@ const messages = {
     "checking": "Verificando…",
     "latest": "Você já tem a versão mais recente.",
     "updated": "A nova versão será aplicada na próxima vez que abrir o app.",
-    "updateFailed": "Falha ao atualizar. Confira a conexão e tente novamente."
+    "updateFailed": "Falha ao atualizar. Confira a conexão e tente novamente.",
+    "modeEndless": "Infinito",
+    "modeDaily": "Diário",
+    "vesselNarrow": "Frasco",
+    "vesselWine": "Taça larga",
+    "vesselTube": "Tubo inclinado",
+    "vesselBeaker": "Béquer",
+    "vesselDaily": "Copo diário",
+    "fillLabel": "Nível",
+    "scoreLabel": "Pontos",
+    "bestLabel": "Melhor",
+    "dropsLabel": "Gotas",
+    "cancelsLabel": "Calmas",
+    "newCup": "Novo copo",
+    "passCup": "Passar copo",
+    "passAt80": "Passar em 80%",
+    "dropFirst": "1 gota antes",
+    "keepDropping": "Continuar",
+    "copyLink": "Copiar link",
+    "copyReport": "Copiar placar",
+    "copied": "Link copiado",
+    "reportCopied": "Placar copiado",
+    "copyFailed": "Falha ao copiar",
+    "relayTag": "Revez.",
+    "relayReady": "Pronto p/ passar",
+    "relayLinkLabel": "URL do copo",
+    "relayHint": "Solte ao menos uma gota sem derramar",
+    "holdHint": "Segure e solte no vale",
+    "floatCancel": "Calma",
+    "floatDome": "Cúpula 95%",
+    "floatGold": "Ouro 99.8%",
+    "spilled": "Transbordou",
+    "spillVolume": "Tensão rompida",
+    "spillPeak": "Respingo na crista",
+    "spillRim": "Onda na borda",
+    "soundToggle": "Som",
+    "stageAria": "Copo BRIM",
+    "gameRules": "Segure para crescer a gota e solte no vale da onda para acalmar a água. Passe de 95% para a cúpula prismática e envie o link acima de 80%."
   },
   "fr": {
     "name": "Français",
@@ -364,7 +1118,44 @@ const messages = {
     "checking": "Vérification…",
     "latest": "La version est à jour.",
     "updated": "La mise à jour s’appliquera à la prochaine ouverture.",
-    "updateFailed": "Échec de la mise à jour. Vérifiez la connexion et réessayez."
+    "updateFailed": "Échec de la mise à jour. Vérifiez la connexion et réessayez.",
+    "modeEndless": "Infini",
+    "modeDaily": "Jour",
+    "vesselNarrow": "Fiole fine",
+    "vesselWine": "Verre large",
+    "vesselTube": "Tube incliné",
+    "vesselBeaker": "Bécher",
+    "vesselDaily": "Verre du jour",
+    "fillLabel": "Niveau",
+    "scoreLabel": "Score",
+    "bestLabel": "Record",
+    "dropsLabel": "Gouttes",
+    "cancelsLabel": "Calmes",
+    "newCup": "Autre verre",
+    "passCup": "Passer le verre",
+    "passAt80": "Passer à 80%",
+    "dropFirst": "1 goutte d’abord",
+    "keepDropping": "Continuer",
+    "copyLink": "Copier le lien",
+    "copyReport": "Copier bilan",
+    "copied": "Lien copié",
+    "reportCopied": "Bilan copié",
+    "copyFailed": "Échec",
+    "relayTag": "Relais",
+    "relayReady": "Prêt à passer",
+    "relayLinkLabel": "Lien relais",
+    "relayHint": "Versez au moins une goutte sans déborder",
+    "holdHint": "Maintenir · relâcher au creux",
+    "floatCancel": "Calme",
+    "floatDome": "Dôme 95%",
+    "floatGold": "Or 99.8%",
+    "spilled": "Débordé",
+    "spillVolume": "Tension rompue",
+    "spillPeak": "Éclaboussure",
+    "spillRim": "Vague au bord",
+    "soundToggle": "Son",
+    "stageAria": "Récipient BRIM",
+    "gameRules": "Maintenez pour former une goutte et relâchez dans le creux pour annuler les vagues. Au-delà de 95%, le dôme irisé apparaît ; passez le lien dès 80%."
   },
   "de": {
     "name": "Deutsch",
@@ -394,7 +1185,44 @@ const messages = {
     "checking": "Suche läuft…",
     "latest": "Die Version ist aktuell.",
     "updated": "Das Update wird beim nächsten Öffnen wirksam.",
-    "updateFailed": "Update fehlgeschlagen. Prüfe die Verbindung und versuche es erneut."
+    "updateFailed": "Update fehlgeschlagen. Prüfe die Verbindung und versuche es erneut.",
+    "modeEndless": "Endlos",
+    "modeDaily": "Täglich",
+    "vesselNarrow": "Enghals",
+    "vesselWine": "Weinglas",
+    "vesselTube": "Schrägrohr",
+    "vesselBeaker": "Becherglas",
+    "vesselDaily": "Tagesgefäß",
+    "fillLabel": "Stand",
+    "scoreLabel": "Punkte",
+    "bestLabel": "Beste",
+    "dropsLabel": "Tropfen",
+    "cancelsLabel": "Glatt",
+    "newCup": "Neues Glas",
+    "passCup": "Weitergeben",
+    "passAt80": "Ab 80% teilen",
+    "dropFirst": "Erst 1 Tropfen",
+    "keepDropping": "Weiterspielen",
+    "copyLink": "Link kopieren",
+    "copyReport": "Bericht kopieren",
+    "copied": "Link kopiert",
+    "reportCopied": "Bericht kopiert",
+    "copyFailed": "Fehler",
+    "relayTag": "Kette",
+    "relayReady": "Bereit zum Teilen",
+    "relayLinkLabel": "Relay-Link",
+    "relayHint": "Mindestens 1 Tropfen sicher landen",
+    "holdHint": "Halten · im Wellental lösen",
+    "floatCancel": "Glatt",
+    "floatDome": "Kuppel 95%",
+    "floatGold": "Gold 99.8%",
+    "spilled": "Übergelaufen",
+    "spillVolume": "Spannung gerissen",
+    "spillPeak": "Spritzer am Berg",
+    "spillRim": "Rand überflutet",
+    "soundToggle": "Ton",
+    "stageAria": "BRIM Gefäß",
+    "gameRules": "Halten für größeren Tropfen, im Wellental loslassen zum Glätten. Über 95% entsteht die Regenbogen-Kuppel (bis 99.8%). Ab 80% als Link weitergeben."
   },
   "it": {
     "name": "Italiano",
@@ -424,7 +1252,44 @@ const messages = {
     "checking": "Verifica in corso…",
     "latest": "Hai già la versione più recente.",
     "updated": "L’aggiornamento sarà applicato alla prossima apertura.",
-    "updateFailed": "Aggiornamento non riuscito. Verifica la connessione e riprova."
+    "updateFailed": "Aggiornamento non riuscito. Verifica la connessione e riprova.",
+    "modeEndless": "Infinito",
+    "modeDaily": "Giorno",
+    "vesselNarrow": "Fiasca",
+    "vesselWine": "Calice largo",
+    "vesselTube": "Provetta",
+    "vesselBeaker": "Becher",
+    "vesselDaily": "Vaso del giorno",
+    "fillLabel": "Livello",
+    "scoreLabel": "Punti",
+    "bestLabel": "Migliore",
+    "dropsLabel": "Gocce",
+    "cancelsLabel": "Calme",
+    "newCup": "Nuovo vaso",
+    "passCup": "Passa il vaso",
+    "passAt80": "Passa all’80%",
+    "dropFirst": "Prima 1 goccia",
+    "keepDropping": "Continua",
+    "copyLink": "Copia link",
+    "copyReport": "Copia esito",
+    "copied": "Link copiato",
+    "reportCopied": "Esito copiato",
+    "copyFailed": "Errore",
+    "relayTag": "Staffetta",
+    "relayReady": "Pronto a passare",
+    "relayLinkLabel": "Link staffetta",
+    "relayHint": "Fai cadere almeno una goccia senza versare",
+    "holdHint": "Tieni · rilascia nella valle",
+    "floatCancel": "Calma",
+    "floatDome": "Cupola 95%",
+    "floatGold": "Oro 99.8%",
+    "spilled": "Traboccato",
+    "spillVolume": "Tensione rotta",
+    "spillPeak": "Schizzo sulla cresta",
+    "spillRim": "Onda oltre il bordo",
+    "soundToggle": "Audio",
+    "stageAria": "Vaso BRIM",
+    "gameRules": "Tieni premuto per far crescere la goccia e rilascia nella valle dell’onda. Oltre il 95% compare la cupola iridescente; passa il link dall’80%."
   },
   "ru": {
     "name": "Русский",
@@ -454,7 +1319,44 @@ const messages = {
     "checking": "Проверка…",
     "latest": "У вас последняя версия.",
     "updated": "Новая версия будет доступна при следующем запуске.",
-    "updateFailed": "Не удалось обновить. Проверьте подключение и повторите попытку."
+    "updateFailed": "Не удалось обновить. Проверьте подключение и повторите попытку.",
+    "modeEndless": "Беск.",
+    "modeDaily": "День",
+    "vesselNarrow": "Колба",
+    "vesselWine": "Бокал",
+    "vesselTube": "Пробирка",
+    "vesselBeaker": "Стакан",
+    "vesselDaily": "Сосуд дня",
+    "fillLabel": "Уровень",
+    "scoreLabel": "Счёт",
+    "bestLabel": "Рекорд",
+    "dropsLabel": "Капли",
+    "cancelsLabel": "Гаш.",
+    "newCup": "Новый сосуд",
+    "passCup": "Передать",
+    "passAt80": "С 80%",
+    "dropFirst": "Сперва капля",
+    "keepDropping": "Продолжить",
+    "copyLink": "Копировать",
+    "copyReport": "Отчёт",
+    "copied": "Ссылка скопирована",
+    "reportCopied": "Отчёт скопирован",
+    "copyFailed": "Ошибка",
+    "relayTag": "Эстафета",
+    "relayReady": "Готово к передаче",
+    "relayLinkLabel": "Ссылка",
+    "relayHint": "Добавьте каплю без пролива",
+    "holdHint": "Держать · отпустить во впадине",
+    "floatCancel": "Штиль",
+    "floatDome": "Купол 95%",
+    "floatGold": "Золото 99.8%",
+    "spilled": "Пролито",
+    "spillVolume": "Предел натяжения",
+    "spillPeak": "Брызги на гребне",
+    "spillRim": "Через край",
+    "soundToggle": "Звук",
+    "stageAria": "Сосуд BRIM",
+    "gameRules": "Удерживайте, чтобы вырастить каплю, и отпускайте во впадине волны. После 95% — радужный купол, с 80% можно передать ссылку."
   },
   "tr": {
     "name": "Türkçe",
@@ -484,7 +1386,44 @@ const messages = {
     "checking": "Kontrol ediliyor…",
     "latest": "Sürüm güncel.",
     "updated": "Güncelleme bir sonraki açılışta uygulanacak.",
-    "updateFailed": "Güncelleme başarısız. Bağlantıyı kontrol edip tekrar deneyin."
+    "updateFailed": "Güncelleme başarısız. Bağlantıyı kontrol edip tekrar deneyin.",
+    "modeEndless": "Sonsuz",
+    "modeDaily": "Günlük",
+    "vesselNarrow": "Dar Şişe",
+    "vesselWine": "Geniş Kadeh",
+    "vesselTube": "Eğik Tüp",
+    "vesselBeaker": "Beher",
+    "vesselDaily": "Günün Kabı",
+    "fillLabel": "Doluluk",
+    "scoreLabel": "Puan",
+    "bestLabel": "En iyi",
+    "dropsLabel": "Damla",
+    "cancelsLabel": "Sakin",
+    "newCup": "Yeni kap",
+    "passCup": "Arkadaşa ver",
+    "passAt80": "%80’de paylaş",
+    "dropFirst": "Önce 1 damla",
+    "keepDropping": "Devam et",
+    "copyLink": "Bağlantı",
+    "copyReport": "Rapor",
+    "copied": "Bağlantı kopyalandı",
+    "reportCopied": "Rapor kopyalandı",
+    "copyFailed": "Hata",
+    "relayTag": "Zincir",
+    "relayReady": "Göndermeye hazır",
+    "relayLinkLabel": "Paylaşım URL",
+    "relayHint": "Taşırmadan en az bir damla bırak",
+    "holdHint": "Basılı tut · dalga çukurunda bırak",
+    "floatCancel": "Sakin",
+    "floatDome": "Kubbe %95",
+    "floatGold": "Altın %99.8",
+    "spilled": "Taştı",
+    "spillVolume": "Gerilim koptu",
+    "spillPeak": "Tepe sıçraması",
+    "spillRim": "Kenardan taştı",
+    "soundToggle": "Ses",
+    "stageAria": "BRIM kabı",
+    "gameRules": "Damlayı büyütmek için basılı tut, dalga çukurunda bırak. %95 üzerinde gökkuşağı kubbesi, %80 üzerinde bağlantı paylaşımı açılır."
   },
   "ar": {
     "name": "العربية",
@@ -514,7 +1453,44 @@ const messages = {
     "checking": "جارٍ التحقّق…",
     "latest": "لديك أحدث إصدار.",
     "updated": "سيُطبَّق التحديث عند فتح التطبيق في المرة القادمة.",
-    "updateFailed": "تعذّر التحديث. تحقّق من الاتصال وحاول مجددًا."
+    "updateFailed": "تعذّر التحديث. تحقّق من الاتصال وحاول مجددًا.",
+    "modeEndless": "بلا نهاية",
+    "modeDaily": "يومي",
+    "vesselNarrow": "دورق ضيق",
+    "vesselWine": "كأس واسع",
+    "vesselTube": "أنبوب مائل",
+    "vesselBeaker": "كأس مخبري",
+    "vesselDaily": "وعاء اليوم",
+    "fillLabel": "المستوى",
+    "scoreLabel": "النقاط",
+    "bestLabel": "الأفضل",
+    "dropsLabel": "قطرات",
+    "cancelsLabel": "تهدئة",
+    "newCup": "وعاء جديد",
+    "passCup": "مرّر الكأس",
+    "passAt80": "التمرير عند 80%",
+    "dropFirst": "قطرة أولاً",
+    "keepDropping": "متابعة",
+    "copyLink": "نسخ الرابط",
+    "copyReport": "نسخ التقرير",
+    "copied": "تم نسخ الرابط",
+    "reportCopied": "تم نسخ التقرير",
+    "copyFailed": "تعذّر النسخ",
+    "relayTag": "تتابع",
+    "relayReady": "جاهز للتمرير",
+    "relayLinkLabel": "رابط التتابع",
+    "relayHint": "أضف قطرة واحدة على الأقل دون سكب",
+    "holdHint": "اضغط مطوّلاً · أفلت عند قاع الموجة",
+    "floatCancel": "تهدئة",
+    "floatDome": "قبة 95%",
+    "floatGold": "ذهبي 99.8%",
+    "spilled": "انسكب",
+    "spillVolume": "انكسر التوتر السطحي",
+    "spillPeak": "رشاش القمة",
+    "spillRim": "تجاوز الحافة",
+    "soundToggle": "الصوت",
+    "stageAria": "وعاء BRIM",
+    "gameRules": "اضغط مطولاً لتكبير القطرة وأفلتها في قاع الموجة لتهدئة السطح. فوق 95% تتكون قبة قوس قزح، ومن 80% يمكنك تمرير الرابط."
   },
   "hi": {
     "name": "हिन्दी",
@@ -544,7 +1520,44 @@ const messages = {
     "checking": "जाँच जारी है…",
     "latest": "आपके पास नवीनतम संस्करण है।",
     "updated": "अगली बार ऐप खोलने पर नया संस्करण लागू होगा।",
-    "updateFailed": "अपडेट नहीं हुआ। कनेक्शन जाँचकर फिर प्रयास करें।"
+    "updateFailed": "अपडेट नहीं हुआ। कनेक्शन जाँचकर फिर प्रयास करें।",
+    "modeEndless": "अनंत",
+    "modeDaily": "दैनिक",
+    "vesselNarrow": "संकरी फ्लास्क",
+    "vesselWine": "चौड़ा गिलास",
+    "vesselTube": "तिरछी ट्यूब",
+    "vesselBeaker": "बीकर",
+    "vesselDaily": "आज का पात्र",
+    "fillLabel": "स्तर",
+    "scoreLabel": "स्कोर",
+    "bestLabel": "सर्वश्रेष्ठ",
+    "dropsLabel": "बूंदें",
+    "cancelsLabel": "शांत",
+    "newCup": "नया पात्र",
+    "passCup": "दोस्त को दें",
+    "passAt80": "80% पर भेजें",
+    "dropFirst": "पहले 1 बूंद",
+    "keepDropping": "जारी रखें",
+    "copyLink": "लिंक कॉपी",
+    "copyReport": "रिपोर्ट कॉपी",
+    "copied": "लिंक कॉपी हुआ",
+    "reportCopied": "रिपोर्ट कॉपी हुई",
+    "copyFailed": "कॉपी विफल",
+    "relayTag": "रिले",
+    "relayReady": "भेजने को तैयार",
+    "relayLinkLabel": "रिले लिंक",
+    "relayHint": "वापस भेजने से पहले 1 बूंद सुरक्षित गिराएँ",
+    "holdHint": "दबाएँ · लहर के गर्त में छोड़ें",
+    "floatCancel": "शांत",
+    "floatDome": "95% गुंबद",
+    "floatGold": "99.8% स्वर्ण",
+    "spilled": "छलक गया",
+    "spillVolume": "तनाव टूट गया",
+    "spillPeak": "शिखर छींटे",
+    "spillRim": "किनारे से बाहर",
+    "soundToggle": "ध्वनि",
+    "stageAria": "BRIM पात्र",
+    "gameRules": "बूंद बड़ी करने के लिए दबाएँ और लहर के गर्त में छोड़ें। 95% से ऊपर इंद्रधनुष गुंबद बनता है, और 80% से लिंक आगे भेज सकते हैं।"
   },
   "bn": {
     "name": "বাংলা",
@@ -574,7 +1587,44 @@ const messages = {
     "checking": "যাচাই চলছে…",
     "latest": "আপনার কাছে সর্বশেষ সংস্করণ আছে।",
     "updated": "পরের বার অ্যাপ খুললে নতুন সংস্করণ চালু হবে।",
-    "updateFailed": "আপডেট হয়নি। সংযোগ দেখে আবার চেষ্টা করুন।"
+    "updateFailed": "আপডেট হয়নি। সংযোগ দেখে আবার চেষ্টা করুন।",
+    "modeEndless": "অন্তহীন",
+    "modeDaily": "দৈনিক",
+    "vesselNarrow": "সরু ফ্লাস্ক",
+    "vesselWine": "চওড়া গ্লাস",
+    "vesselTube": "হেলানো টিউব",
+    "vesselBeaker": "বিকার",
+    "vesselDaily": "আজকের পাত্র",
+    "fillLabel": "স্তর",
+    "scoreLabel": "স্কোর",
+    "bestLabel": "সেরা",
+    "dropsLabel": "ফোঁটা",
+    "cancelsLabel": "শান্ত",
+    "newCup": "নতুন পাত্র",
+    "passCup": "বন্ধুকে দিন",
+    "passAt80": "80%-এ পাঠান",
+    "dropFirst": "আগে 1 ফোঁটা",
+    "keepDropping": "চালিয়ে যান",
+    "copyLink": "লিংক কপি",
+    "copyReport": "রিপোর্ট কপি",
+    "copied": "লিংক কপি হয়েছে",
+    "reportCopied": "রিপোর্ট কপি হয়েছে",
+    "copyFailed": "ব্যর্থ",
+    "relayTag": "রিলে",
+    "relayReady": "পাঠাতে প্রস্তুত",
+    "relayLinkLabel": "রিলে লিংক",
+    "relayHint": "পাঠানোর আগে অন্তত ১ ফোঁটা নিরাপদে ফেলুন",
+    "holdHint": "চেপে ধরুন · ঢেউয়ের খাদে ছাড়ুন",
+    "floatCancel": "শান্ত",
+    "floatDome": "95% গম্বুজ",
+    "floatGold": "99.8% সোনা",
+    "spilled": "উপচে পড়ল",
+    "spillVolume": "টান ভেঙে গেছে",
+    "spillPeak": "চূড়ায় ছিটকেছে",
+    "spillRim": "কিনারা পেরিয়েছে",
+    "soundToggle": "শব্দ",
+    "stageAria": "BRIM পাত্র",
+    "gameRules": "ফোঁটা বড় করতে চেপে ধরুন এবং ঢেউয়ের খাদে ছাড়ুন। 95%-এর পরে রংধনু গম্বুজ তৈরি হয়, 80%-এ লিংক পাঠানো যায়।"
   },
   "id": {
     "name": "Bahasa Indonesia",
@@ -604,7 +1654,44 @@ const messages = {
     "checking": "Memeriksa…",
     "latest": "Versi sudah terbaru.",
     "updated": "Pembaruan akan diterapkan saat aplikasi dibuka kembali.",
-    "updateFailed": "Pembaruan gagal. Periksa koneksi dan coba lagi."
+    "updateFailed": "Pembaruan gagal. Periksa koneksi dan coba lagi.",
+    "modeEndless": "Tak habis",
+    "modeDaily": "Harian",
+    "vesselNarrow": "Labu sempit",
+    "vesselWine": "Gelas lebar",
+    "vesselTube": "Tabung miring",
+    "vesselBeaker": "Beker",
+    "vesselDaily": "Gelas harian",
+    "fillLabel": "Isi",
+    "scoreLabel": "Skor",
+    "bestLabel": "Terbaik",
+    "dropsLabel": "Tetes",
+    "cancelsLabel": "Tenang",
+    "newCup": "Gelas baru",
+    "passCup": "Oper gelas",
+    "passAt80": "Oper di 80%",
+    "dropFirst": "1 tetes dulu",
+    "keepDropping": "Lanjut",
+    "copyLink": "Salin tautan",
+    "copyReport": "Salin laporan",
+    "copied": "Tautan disalin",
+    "reportCopied": "Laporan disalin",
+    "copyFailed": "Gagal",
+    "relayTag": "Estafet",
+    "relayReady": "Siap dioper",
+    "relayLinkLabel": "Tautan estafet",
+    "relayHint": "Jatuhkan minimal 1 tetes tanpa tumpah",
+    "holdHint": "Tahan · lepas di lembah ombak",
+    "floatCancel": "Tenang",
+    "floatDome": "Kubah 95%",
+    "floatGold": "Emas 99.8%",
+    "spilled": "Tumpah",
+    "spillVolume": "Tegangan pecah",
+    "spillPeak": "Cipratan puncak",
+    "spillRim": "Melewati bibir",
+    "soundToggle": "Suara",
+    "stageAria": "Wadah BRIM",
+    "gameRules": "Tahan untuk menumbuhkan tetesan dan lepas di lembah ombak untuk meredam air. Lewat 95% masuk kubah pelangi; di 80% tautan bisa dioper."
   },
   "vi": {
     "name": "Tiếng Việt",
@@ -634,7 +1721,44 @@ const messages = {
     "checking": "Đang kiểm tra…",
     "latest": "Bạn đang dùng phiên bản mới nhất.",
     "updated": "Bản cập nhật sẽ có hiệu lực khi mở ứng dụng lần tới.",
-    "updateFailed": "Không thể cập nhật. Hãy kiểm tra kết nối và thử lại."
+    "updateFailed": "Không thể cập nhật. Hãy kiểm tra kết nối và thử lại.",
+    "modeEndless": "Vô tận",
+    "modeDaily": "Hằng ngày",
+    "vesselNarrow": "Bình cổ hẹp",
+    "vesselWine": "Ly rộng",
+    "vesselTube": "Ống nghiêng",
+    "vesselBeaker": "Cốc đo",
+    "vesselDaily": "Cốc hôm nay",
+    "fillLabel": "Mực nước",
+    "scoreLabel": "Điểm",
+    "bestLabel": "Cao nhất",
+    "dropsLabel": "Giọt",
+    "cancelsLabel": "Êm",
+    "newCup": "Cốc mới",
+    "passCup": "Chuyền cốc",
+    "passAt80": "Chuyền ở 80%",
+    "dropFirst": "Nhỏ 1 giọt trước",
+    "keepDropping": "Tiếp tục",
+    "copyLink": "Chép liên kết",
+    "copyReport": "Chép kết quả",
+    "copied": "Đã chép liên kết",
+    "reportCopied": "Đã chép kết quả",
+    "copyFailed": "Lỗi",
+    "relayTag": "Tiếp sức",
+    "relayReady": "Sẵn sàng chuyền",
+    "relayLinkLabel": "Liên kết tiếp sức",
+    "relayHint": "Nhỏ ít nhất 1 giọt không tràn để chuyền lại",
+    "holdHint": "Giữ để tích · thả ở đáy sóng",
+    "floatCancel": "Êm",
+    "floatDome": "Vòm 95%",
+    "floatGold": "Vàng 99.8%",
+    "spilled": "Tràn rồi",
+    "spillVolume": "Vỡ sức căng",
+    "spillPeak": "Bắn ở đỉnh sóng",
+    "spillRim": "Vượt mép cốc",
+    "soundToggle": "Âm thanh",
+    "stageAria": "Cốc BRIM",
+    "gameRules": "Giữ để tạo giọt nước và thả đúng đáy sóng để làm phẳng mặt nước. Trên 95% hiện vòm cầu vồng; từ 80% có thể chuyền liên kết."
   },
   "th": {
     "name": "ไทย",
@@ -664,7 +1788,44 @@ const messages = {
     "checking": "กำลังตรวจสอบ…",
     "latest": "คุณใช้เวอร์ชันล่าสุดแล้ว",
     "updated": "เวอร์ชันใหม่จะมีผลเมื่อเปิดแอปครั้งถัดไป",
-    "updateFailed": "อัปเดตไม่สำเร็จ โปรดตรวจสอบการเชื่อมต่อแล้วลองอีกครั้ง"
+    "updateFailed": "อัปเดตไม่สำเร็จ โปรดตรวจสอบการเชื่อมต่อแล้วลองอีกครั้ง",
+    "modeEndless": "ไม่จบ",
+    "modeDaily": "รายวัน",
+    "vesselNarrow": "ขวดคอแคบ",
+    "vesselWine": "แก้วกว้าง",
+    "vesselTube": "หลอดเอียง",
+    "vesselBeaker": "บีกเกอร์",
+    "vesselDaily": "แก้ววันนี้",
+    "fillLabel": "ระดับ",
+    "scoreLabel": "คะแนน",
+    "bestLabel": "สูงสุด",
+    "dropsLabel": "หยด",
+    "cancelsLabel": "นิ่ง",
+    "newCup": "แก้วใหม่",
+    "passCup": "ส่งให้เพื่อน",
+    "passAt80": "ส่งได้ที่ 80%",
+    "dropFirst": "หยดก่อน 1 ครั้ง",
+    "keepDropping": "เล่นต่อ",
+    "copyLink": "คัดลอกลิงก์",
+    "copyReport": "คัดลอกผล",
+    "copied": "คัดลอกลิงก์แล้ว",
+    "reportCopied": "คัดลอกผลแล้ว",
+    "copyFailed": "ไม่สำเร็จ",
+    "relayTag": "ส่งต่อ",
+    "relayReady": "พร้อมส่งต่อ",
+    "relayLinkLabel": "ลิงก์ส่งต่อ",
+    "relayHint": "หยดอย่างน้อย 1 ครั้งไม่ให้ล้นก่อนส่งกลับ",
+    "holdHint": "กดค้าง · ปล่อยที่ท้องคลื่น",
+    "floatCancel": "นิ่ง",
+    "floatDome": "โดม 95%",
+    "floatGold": "ทอง 99.8%",
+    "spilled": "ล้นแล้ว",
+    "spillVolume": "เกินแรงตึงผิว",
+    "spillPeak": "กระเด็นยอดคลื่น",
+    "spillRim": "ล้นขอบแก้ว",
+    "soundToggle": "เสียง",
+    "stageAria": "แก้ว BRIM",
+    "gameRules": "กดค้างเพื่อปั้นหยดน้ำและปล่อยที่ท้องคลื่นเพื่อทำให้ผิวน้ำนิ่ง เกิน 95% จะเกิดโดมรุ้ง และ 80% ขึ้นไปส่งลิงก์ต่อให้เพื่อนได้"
   }
 };
 
@@ -689,49 +1850,2056 @@ if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, d
 <script>
 'use strict';
 
+// Pure deterministic physics, geometry, daily seed, and relay codec for BRIM.
+// Runs identically in browsers and Node.js unit tests.
+
+const BRIM_VESSELS = {
+  narrow: {
+    id: 'narrow',
+    labelKey: 'vesselNarrow',
+    tiltRad: 0,
+    baseFill: 46,
+    neckResonance: 1.38,
+    rimHalfW: 0.145,
+    domeScale: 1.0,
+    // halfWidth(u) for u in [0, 1] (0 = inner floor, 1 = glass rim)
+    profile(u) {
+      if (u < 0.14) return 0.28 + Math.sin((u / 0.14) * Math.PI * 0.5) * 0.11;
+      if (u < 0.50) return 0.39 - Math.pow((u - 0.14) / 0.36, 1.35) * 0.245;
+      return 0.145 + Math.sin((u - 0.50) * Math.PI * 2) * 0.004;
+    }
+  },
+  wine: {
+    id: 'wine',
+    labelKey: 'vesselWine',
+    tiltRad: 0,
+    baseFill: 44,
+    neckResonance: 0.92,
+    rimHalfW: 0.295,
+    domeScale: 1.15,
+    profile(u) {
+      // Wide tulip bowl resting atop a rendered slender stem
+      const t = Math.max(0, Math.min(1, u));
+      return 0.095 + Math.sin(Math.pow(t, 0.58) * Math.PI * 0.78) * 0.295
+        - Math.pow(t, 2.6) * 0.085;
+    }
+  },
+  tube: {
+    id: 'tube',
+    labelKey: 'vesselTube',
+    tiltRad: 0.24,
+    baseFill: 48,
+    neckResonance: 1.56,
+    rimHalfW: 0.165,
+    domeScale: 0.94,
+    profile(u) {
+      if (u < 0.15) return Math.sqrt(Math.max(0.02, 1 - Math.pow(1 - u / 0.15, 2))) * 0.165;
+      return 0.165;
+    }
+  },
+  beaker: {
+    id: 'beaker',
+    labelKey: 'vesselBeaker',
+    tiltRad: 0,
+    baseFill: 50,
+    neckResonance: 1.0,
+    rimHalfW: 0.30,
+    domeScale: 1.05,
+    profile(u) {
+      if (u < 0.06) return 0.275 + (u / 0.06) * 0.025;
+      if (u > 0.94) return 0.30 + ((u - 0.94) / 0.06) * 0.018;
+      return 0.30;
+    }
+  }
+};
+
+const BRIM_ORDER = ['narrow', 'wine', 'tube', 'beaker'];
+const BRIM_NODES = 25;
+const BRIM_CENTER = 12;
+const BRIM_DOME_THRESHOLD = 95.0;
+const BRIM_GOLD_TARGET = 99.8;
+const BRIM_MAX_FILL = 99.85;
+const BRIM_RELAY_MIN = 80.0;
+
+function brimClamp(v, lo, hi) {
+  return v < lo ? lo : v > hi ? hi : v;
+}
+
+function brimHashString(str) {
+  let h = 2166136261 >>> 0;
+  for (let i = 0; i < str.length; i++) {
+    h ^= str.charCodeAt(i);
+    h = Math.imul(h, 16777619) >>> 0;
+  }
+  return h >>> 0;
+}
+
+function brimMulberry32(seed) {
+  let a = seed >>> 0;
+  return function next() {
+    a |= 0;
+    a = (a + 0x6D2B79F5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+function brimTodayISO(dateObj) {
+  const d = dateObj || new Date();
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return y + '-' + m + '-' + day;
+}
+
+function buildDailyVessel(dateISO) {
+  const safeDate = /^\d{4}-\d{2}-\d{2}$/.test(dateISO || '') ? dateISO : brimTodayISO();
+  const rng = brimMulberry32(brimHashString('brim-daily:' + safeDate));
+  const style = Math.floor(rng() * 3); // 0: amphora, 1: hourglass, 2: tilted flask
+  const tilt = style === 2 ? (rng() < 0.5 ? -1 : 1) * (0.14 + rng() * 0.14) : 0;
+  const bulge = 0.24 + rng() * 0.14;
+  const waist = 0.11 + rng() * 0.09;
+  const waistAt = 0.56 + rng() * 0.18;
+  const rim = style === 0 ? 0.14 + rng() * 0.10 : style === 1 ? 0.22 + rng() * 0.09 : 0.15 + rng() * 0.08;
+  const base = 0.18 + rng() * 0.10;
+  const baseFill = Math.round(44 + rng() * 10);
+
+  return {
+    id: 'daily',
+    date: safeDate,
+    labelKey: 'vesselDaily',
+    tiltRad: tilt,
+    baseFill,
+    neckResonance: brimClamp(0.29 / rim, 0.85, 1.65),
+    rimHalfW: rim,
+    domeScale: brimClamp(0.95 + (rim - 0.16) * 0.9, 0.9, 1.2),
+    profile(u) {
+      const t = brimClamp(u, 0, 1);
+      if (style === 0) {
+        // Sculpted amphora: wide belly tapering into curved lip
+        const belly = Math.sin(t * Math.PI) * (bulge - base * 0.45);
+        return brimClamp(base * (1 - t) + rim * t + belly * Math.sin(t * Math.PI * 0.9), 0.11, 0.40);
+      }
+      if (style === 1) {
+        // Pinched laboratory hourglass
+        const pinch = Math.exp(-Math.pow((t - waistAt) / 0.22, 2));
+        const body = base * (1 - t) + rim * t + 0.09 * Math.sin(t * Math.PI * 0.85);
+        return brimClamp(body * (1 - pinch) + waist * pinch, 0.10, 0.39);
+      }
+      // Asymmetric conical reagent flask
+      const cone = t < 0.15 ? 0.24 + (t / 0.15) * 0.07 : 0.31 - ((t - 0.15) / 0.85) * (0.31 - rim);
+      const flare = t > 0.88 ? ((t - 0.88) / 0.12) * 0.03 : 0;
+      return brimClamp(cone + flare, 0.12, 0.38);
+    }
+  };
+}
+
+function getVessel(id, dailyDate) {
+  if (id === 'daily') return buildDailyVessel(dailyDate || brimTodayISO());
+  return BRIM_VESSELS[id] || BRIM_VESSELS.narrow;
+}
+
+// Compute exact volume lookup table (proportional to cross-sectional width)
+// Fill 0% -> 95% maps linearly to total interior area [0, totalArea].
+function buildVolumeTable(vessel, samples = 200) {
+  const cum = new Float64Array(samples + 1);
+  let total = 0;
+  for (let i = 1; i <= samples; i++) {
+    const u0 = (i - 1) / samples;
+    const u1 = i / samples;
+    const w0 = vessel.profile(u0) * 2;
+    const w1 = vessel.profile(u1) * 2;
+    // Slight cylindrical weighting blends 2D cross-section and 3D rotational intuition
+    total += 0.5 * (w0 + w1) * (u1 - u0);
+    cum[i] = total;
+  }
+  return { cum, total, samples };
+}
+
+function fillPctToHeightU(vessel, table, fillPct) {
+  if (fillPct <= 0) return 0;
+  if (fillPct >= BRIM_DOME_THRESHOLD) return 1.0;
+  const frac = fillPct / BRIM_DOME_THRESHOLD;
+  const target = frac * table.total;
+  let lo = 0;
+  let hi = table.samples;
+  while (lo + 1 < hi) {
+    const mid = (lo + hi) >> 1;
+    if (table.cum[mid] < target) lo = mid;
+    else hi = mid;
+  }
+  const v0 = table.cum[lo];
+  const v1 = table.cum[hi];
+  const t = v1 > v0 ? (target - v0) / (v1 - v0) : 0;
+  return (lo + t) / table.samples;
+}
+
+function heightUToFillPct(table, u) {
+  const clamped = brimClamp(u, 0, 1);
+  const pos = clamped * table.samples;
+  const lo = Math.min(table.samples - 1, Math.floor(pos));
+  const frac = pos - lo;
+  const vol = table.cum[lo] + (table.cum[lo + 1] - table.cum[lo]) * frac;
+  return (vol / table.total) * BRIM_DOME_THRESHOLD;
+}
+
+// Compute dome bulge height in normalized vessel-height units when fillPct > 95%
+function computeDomeHeight(vessel, fillPct) {
+  if (fillPct <= BRIM_DOME_THRESHOLD) return 0;
+  const over = brimClamp((fillPct - BRIM_DOME_THRESHOLD) / (BRIM_GOLD_TARGET - BRIM_DOME_THRESHOLD), 0, 1.08);
+  // Subtle non-linear meniscus swelling: rises prominently so the rainbow arch pops visually
+  return Math.pow(over, 0.85) * 0.095 * (vessel.domeScale || 1.0);
+}
+
+// Charge fraction [0..1] -> droplet radius & fill volume delta (in fill percentage units!)
+function dropMetricsFromCharge(charge, vessel) {
+  const c = brimClamp(charge, 0, 1);
+  const eased = Math.pow(c, 1.25);
+  // Narrow vessels respond slightly more per drop volume to keep tension crisp
+  const neckScale = vessel ? brimClamp(0.22 / vessel.rimHalfW, 0.85, 1.25) : 1.0;
+  const fillDelta = (1.15 + eased * 11.4) * neckScale;
+  const radius = 0.019 + eased * 0.044;
+  return { fillDelta, radius, charge: c };
+}
+
+// Score calculation for a single successfully landed drop
+function computeDropScore(prevFill, newFill, dropDelta, waveType, combo) {
+  const base = Math.max(10, Math.round(dropDelta * 14));
+  let tensionMult = 1.0;
+  if (newFill >= BRIM_DOME_THRESHOLD) {
+    tensionMult = Math.pow(2.4, newFill - 94.0);
+  } else if (newFill >= BRIM_RELAY_MIN) {
+    tensionMult = 1.0 + ((newFill - BRIM_RELAY_MIN) / 15.0) * 2.5;
+  }
+  let waveMult = 1.0;
+  if (waveType === 'cancel') waveMult = 1.6 + Math.min(combo, 6) * 0.45;
+  else if (waveType === 'gold') waveMult = 4.0;
+  else if (waveType === 'calm' && prevFill >= 90) waveMult = 1.35;
+  return Math.round(base * tensionMult * waveMult);
+}
+
+// URL Relay Codec: compact, strict, privacy-safe (no personal info)
+function encodeRelayPayload(data) {
+  const vesselId = BRIM_VESSELS[data.vesselId] || data.vesselId === 'daily' ? data.vesselId : 'narrow';
+  const fillTenths = Math.round(brimClamp(data.fillPct, BRIM_RELAY_MIN, 99.6) * 10);
+  const chain = Math.max(1, Math.min(9999, Math.round(data.chain || 1)));
+  const score = Math.max(0, Math.min(99999999, Math.round(data.score || 0)));
+  const datePart = vesselId === 'daily' && /^\d{4}-\d{2}-\d{2}$/.test(data.dailyDate || '') ? data.dailyDate : '';
+  const raw = ['1', vesselId, fillTenths, chain, score, datePart].join('|');
+  // URL-safe base64 without padding
+  if (typeof btoa === 'function') {
+    return btoa(raw).replaceAll('+', '-').replaceAll('/', '_').replace(/=+$/, '');
+  }
+  return Buffer.from(raw, 'utf8').toString('base64url');
+}
+
+function decodeRelayPayload(token) {
+  if (typeof token !== 'string' || !token || token.length > 160) return null;
+  if (!/^[A-Za-z0-9_-]+$/.test(token)) return null;
+  try {
+    let raw;
+    if (typeof atob === 'function') {
+      const padded = token.replaceAll('-', '+').replaceAll('_', '/') + '==='.slice((token.length + 3) % 4);
+      raw = atob(padded);
+    } else {
+      raw = Buffer.from(token, 'base64url').toString('utf8');
+    }
+    const parts = raw.split('|');
+    if (parts.length < 5 || parts[0] !== '1') return null;
+    const vesselId = parts[1];
+    if (!BRIM_VESSELS[vesselId] && vesselId !== 'daily') return null;
+    const fillTenths = Number(parts[2]);
+    const chain = Number(parts[3]);
+    const score = Number(parts[4]);
+    const dailyDate = parts[5] || '';
+    if (!Number.isInteger(fillTenths) || fillTenths < 800 || fillTenths > 996) return null;
+    if (!Number.isInteger(chain) || chain < 1 || chain > 9999) return null;
+    if (!Number.isInteger(score) || score < 0 || score > 99999999) return null;
+    if (vesselId === 'daily' && !/^\d{4}-\d{2}-\d{2}$/.test(dailyDate)) return null;
+    return {
+      vesselId,
+      fillPct: fillTenths / 10,
+      chain,
+      score,
+      dailyDate: vesselId === 'daily' ? dailyDate : ''
+    };
+  } catch {
+    return null;
+  }
+}
+
+function parseRelayHash(hashStr) {
+  if (typeof hashStr !== 'string') return null;
+  const match = /^#?b=([A-Za-z0-9_-]+)$/.exec(hashStr.trim());
+  if (!match) return null;
+  return decodeRelayPayload(match[1]);
+}
+
+function createBrimState(opts = {}) {
+  const mode = opts.mode === 'daily' ? 'daily' : 'endless';
+  const dailyDate = opts.dailyDate || brimTodayISO();
+  const vesselId = mode === 'daily' ? 'daily' : (opts.vesselId || 'narrow');
+  const vessel = getVessel(vesselId, dailyDate);
+  const table = buildVolumeTable(vessel);
+  const isRelay = Boolean(opts.relay);
+  const startFill = isRelay ? brimClamp(opts.relay.fillPct, BRIM_RELAY_MIN, 99.6) : vessel.baseFill;
+
+  const h = new Float64Array(BRIM_NODES);
+  const v = new Float64Array(BRIM_NODES);
+  // Subtle opening calm wave so the liquid feels alive right away
+  if (!isRelay) {
+    for (let i = 1; i < BRIM_NODES - 1; i++) {
+      h[i] = Math.sin((i / (BRIM_NODES - 1)) * Math.PI) * 0.004;
+    }
+  } else {
+    // Incoming relay cup carries gentle lingering tension sway
+    for (let i = 1; i < BRIM_NODES - 1; i++) {
+      h[i] = Math.sin((i / (BRIM_NODES - 1)) * Math.PI * 2) * 0.007;
+    }
+  }
+
+  return {
+    mode,
+    dailyDate,
+    vesselIndex: Math.max(0, BRIM_ORDER.indexOf(vesselId)),
+    vessel,
+    table,
+    phase: 'play', // 'play' | 'gameover' | 'cleared'
+    fillPct: startFill,
+    displayFillPct: startFill,
+    peakFillPct: startFill,
+    goldReached: startFill >= BRIM_GOLD_TARGET - 0.05,
+    score: isRelay ? opts.relay.score : 0,
+    cupScore: 0,
+    drops: 0,
+    cancels: 0,
+    combo: 0,
+    waveEvents: [],
+    isRelay,
+    incomingChain: isRelay ? opts.relay.chain : 0,
+    dropsSinceRelay: 0,
+    // Active drop state
+    charging: false,
+    chargeTime: 0,
+    charge: 0,
+    fallingDrop: null, // { y: normalized height above bottom (1.26 -> surface), vy, fillDelta, radius }
+    // Surface simulation arrays (normalized height units)
+    h,
+    v,
+    ambientPhase: 0,
+    heartbeatPhase: 0,
+    // Visual cues & timers
+    cancelFlash: 0,
+    goldFlash: 0,
+    peakFlash: 0,
+    spillTimer: 0,
+    spillReason: '', // 'volume' | 'peak' | 'rim'
+    floatingText: null, // { key, mult, age, dur }
+    particles: [],
+    // Fixed timestep accumulator
+    accum: 0,
+    totalTime: 0,
+    cupsCleared: opts.cupsCleared || 0
+  };
+}
+
+function brimSurfaceWaveEnergy(state) {
+  let maxAbs = 0;
+  for (let i = 1; i < BRIM_NODES - 1; i++) {
+    const a = Math.abs(state.h[i]);
+    if (a > maxAbs) maxAbs = a;
+  }
+  return maxAbs;
+}
+
+function brimCriticalMargin(fillPct) {
+  if (fillPct < BRIM_DOME_THRESHOLD) {
+    return 0.095;
+  }
+  // Margin shrinks smoothly from 0.062 at 95% down to 0.017 at 99.8%
+  const t = brimClamp((fillPct - BRIM_DOME_THRESHOLD) / (BRIM_GOLD_TARGET - BRIM_DOME_THRESHOLD), 0, 1);
+  return 0.062 - t * 0.045;
+}
+
+function startDropCharge(state) {
+  if (state.phase !== 'play' || state.fallingDrop || state.charging) return false;
+  state.charging = true;
+  state.chargeTime = 0;
+  state.charge = 0.04;
+  return true;
+}
+
+function releaseDropCharge(state) {
+  if (!state.charging || state.phase !== 'play' || state.fallingDrop) return null;
+  state.charging = false;
+  const metrics = dropMetricsFromCharge(state.charge, state.vessel);
+  // Start right beneath pipette tip above the vessel rim
+  const startY = 1.27;
+  state.fallingDrop = {
+    y: startY,
+    vy: 0.25,
+    fillDelta: metrics.fillDelta,
+    radius: metrics.radius,
+    charge: metrics.charge
+  };
+  return state.fallingDrop;
+}
+
+function cancelDropCharge(state) {
+  state.charging = false;
+  state.chargeTime = 0;
+  state.charge = 0;
+}
+
+function spawnSplashParticles(state, count, power, spillMode) {
+  const levelU = fillPctToHeightU(state.vessel, state.table, state.fillPct);
+  const rimW = state.vessel.rimHalfW;
+  const domeH = computeDomeHeight(state.vessel, state.fillPct);
+  const baseY = levelU + domeH;
+
+  for (let i = 0; i < count; i++) {
+    if (state.particles.length >= 90) state.particles.shift();
+    if (spillMode) {
+      const side = i % 2 === 0 ? -1 : 1;
+      const spread = 0.72 + ((i * 37) % 100) / 260;
+      state.particles.push({
+        x: side * rimW * (0.85 + ((i * 17) % 10) * 0.025),
+        y: 1.0 + domeH * 0.35,
+        vx: side * (0.14 + spread * 0.28 * power),
+        vy: (0.04 + ((i * 23) % 100) / 250) * power,
+        r: 0.008 + ((i * 13) % 10) * 0.0014,
+        life: 0,
+        maxLife: 1.15 + ((i * 11) % 10) * 0.07,
+        spill: true
+      });
+    } else {
+      const dir = (i / Math.max(1, count - 1) - 0.5) * 2;
+      state.particles.push({
+        x: dir * rimW * 0.14,
+        y: baseY,
+        vx: dir * (0.09 + power * 0.16),
+        vy: 0.16 + power * 0.36 + (Math.abs(dir) * 0.05),
+        r: 0.006 + (power * 0.006),
+        life: 0,
+        maxLife: 0.42 + power * 0.26,
+        spill: false
+      });
+    }
+  }
+}
+
+function triggerSpill(state, reason) {
+  state.phase = 'gameover';
+  state.spillReason = reason;
+  state.spillTimer = 0.01;
+  state.charging = false;
+  state.fallingDrop = null;
+  state.combo = 0;
+  state.waveEvents.push('spill');
+  // Dramatic crest impulse then cascade
+  for (let i = 1; i < BRIM_NODES - 1; i++) {
+    const s = Math.sin((i / (BRIM_NODES - 1)) * Math.PI);
+    state.v[i] += s * 0.52;
+  }
+  spawnSplashParticles(state, 36, 1.35, true);
+}
+
+function resolveDropImpact(state, drop) {
+  const prevFill = state.fillPct;
+  const centerH = (state.h[BRIM_CENTER - 1] + state.h[BRIM_CENTER] * 2 + state.h[BRIM_CENTER + 1]) * 0.25;
+  const waveAmp = brimSurfaceWaveEnergy(state);
+
+  const nextFill = prevFill + drop.fillDelta;
+  const isTrough = waveAmp >= 0.0075 && centerH <= -waveAmp * 0.20;
+  const isPeak = waveAmp >= 0.0085 && centerH >= waveAmp * 0.26;
+
+  let outcome = 'calm';
+  let cancelQuality = 0;
+
+  // 1. Evaluate physical wave interaction BEFORE deciding spill
+  if (isTrough) {
+    outcome = 'cancel';
+    // Better size match to trough depth gives stronger mirror-flat cancellation
+    const idealDelta = brimClamp(waveAmp * 165, 1.5, 10.5);
+    const mismatch = Math.abs(drop.fillDelta - idealDelta) / 10.0;
+    cancelQuality = brimClamp(1.0 - mismatch * 0.55, 0.45, 1.0);
+    const retain = 1.0 - 0.78 * cancelQuality;
+    for (let i = 1; i < BRIM_NODES - 1; i++) {
+      state.h[i] *= retain;
+      state.v[i] *= retain * 0.6;
+    }
+    // Slight restorative upward push strictly filling the trough
+    state.v[BRIM_CENTER] += -centerH * 1.4;
+    state.combo += 1;
+    state.cancels += 1;
+    state.cancelFlash = 1.0;
+    state.floatingText = { key: 'floatCancel', mult: state.combo, age: 0, dur: 1.05 };
+    spawnSplashParticles(state, 6, 0.35, false);
+  } else if (isPeak) {
+    state.combo = 0;
+    const impulse = (0.16 + drop.charge * 0.52) * (1 + waveAmp * 4);
+    state.v[BRIM_CENTER] -= impulse * 0.75;
+    // Outward crest amplification creates authentic peak splash!
+    for (let i = 1; i < BRIM_NODES - 1; i++) {
+      const dist = Math.abs(i - BRIM_CENTER);
+      if (dist >= 2 && dist <= 7) {
+        state.v[i] += impulse * (0.48 - dist * 0.04);
+      }
+    }
+    state.peakFlash = 0.85;
+    outcome = 'peak';
+    spawnSplashParticles(state, Math.round(10 + drop.charge * 12), 0.7 + drop.charge * 0.6, false);
+  } else {
+    // Calm / neutral landing
+    const impulse = 0.19 + drop.charge * 0.44;
+    state.v[BRIM_CENTER] -= impulse;
+    state.v[BRIM_CENTER - 1] -= impulse * 0.72;
+    state.v[BRIM_CENTER + 1] -= impulse * 0.72;
+    state.v[BRIM_CENTER - 2] -= impulse * 0.35;
+    state.v[BRIM_CENTER + 2] -= impulse * 0.35;
+    spawnSplashParticles(state, Math.round(6 + drop.charge * 8), 0.4 + drop.charge * 0.45, false);
+  }
+
+  state.drops += 1;
+  state.dropsSinceRelay += 1;
+
+  // 2. Check catastrophic surface-tension rupture conditions
+  const rawExceedsMax = nextFill > BRIM_MAX_FILL;
+  const peakSplashOverRim = isPeak && drop.charge >= 0.42 && nextFill >= 74 &&
+    (nextFill + drop.charge * 19) > 99.6;
+  const domeSurgeOver = nextFill >= BRIM_DOME_THRESHOLD && outcome !== 'cancel' &&
+    (centerH > brimCriticalMargin(nextFill) || (isPeak && drop.charge > 0.36 && nextFill > 97.4));
+
+  if (rawExceedsMax) {
+    state.fillPct = Math.min(nextFill, 103);
+    state.displayFillPct = 100.0;
+    triggerSpill(state, 'volume');
+    return { outcome: 'spill', reason: 'volume', fillPct: state.fillPct, scoreGain: 0, prevFill };
+  }
+  if (peakSplashOverRim) {
+    state.fillPct = nextFill;
+    triggerSpill(state, 'peak');
+    return { outcome: 'spill', reason: 'peak', fillPct: state.fillPct, scoreGain: 0, prevFill };
+  }
+  if (domeSurgeOver) {
+    state.fillPct = nextFill;
+    triggerSpill(state, 'rim');
+    return { outcome: 'spill', reason: 'rim', fillPct: state.fillPct, scoreGain: 0, prevFill };
+  }
+
+  // 3. Snap clean golden ceiling (99.75–99.85 -> 99.8% Golden Dome!)
+  state.fillPct = nextFill >= 99.74 ? BRIM_GOLD_TARGET : nextFill;
+  if (state.fillPct > state.peakFillPct) state.peakFillPct = state.fillPct;
+
+  let hitGold = false;
+  if (state.fillPct >= BRIM_GOLD_TARGET - 0.04 && !state.goldReached) {
+    state.goldReached = true;
+    hitGold = true;
+    state.goldFlash = 1.0;
+    state.floatingText = { key: 'floatGold', mult: 0, age: 0, dur: 1.6 };
+    outcome = 'gold';
+  } else if (state.fillPct >= BRIM_DOME_THRESHOLD && prevFill < BRIM_DOME_THRESHOLD) {
+    state.floatingText = { key: 'floatDome', mult: 0, age: 0, dur: 1.25 };
+    state.waveEvents.push('dome');
+  }
+
+  if (outcome === 'gold') state.waveEvents.push('gold');
+  else if (outcome === 'cancel') state.waveEvents.push('cancel');
+  else if (outcome === 'peak') state.waveEvents.push('peak');
+  else state.waveEvents.push('calm');
+
+  const scoreGain = computeDropScore(prevFill, state.fillPct, drop.fillDelta, outcome, state.combo);
+  state.score += scoreGain;
+  state.cupScore += scoreGain;
+
+  return {
+    outcome,
+    hitGold,
+    cancelQuality,
+    dropCharge: drop.charge,
+    prevFill,
+    fillPct: state.fillPct,
+    scoreGain,
+    combo: state.combo
+  };
+}
+
+function stepPhysicsFixed(state, dt, onEvent) {
+  state.totalTime += dt;
+  state.ambientPhase += dt;
+
+  // Smooth display fill interpolation
+  const fillTarget = state.phase === 'gameover' ? Math.max(state.fillPct, 96) : state.fillPct;
+  state.displayFillPct += (fillTarget - state.displayFillPct) * Math.min(1, dt * 14);
+
+  // Decay visual flashes
+  if (state.cancelFlash > 0) state.cancelFlash = Math.max(0, state.cancelFlash - dt * 1.45);
+  if (state.goldFlash > 0) state.goldFlash = Math.max(0, state.goldFlash - dt * 0.8);
+  if (state.peakFlash > 0) state.peakFlash = Math.max(0, state.peakFlash - dt * 1.9);
+  if (state.spillTimer > 0) state.spillTimer += dt;
+  if (state.floatingText) {
+    state.floatingText.age += dt;
+    if (state.floatingText.age >= state.floatingText.dur) state.floatingText = null;
+  }
+
+  // Heartbeat phase accelerates in golden dome zone (95% -> 99.8%)
+  if (state.fillPct >= BRIM_DOME_THRESHOLD && state.phase === 'play') {
+    const t = brimClamp((state.fillPct - BRIM_DOME_THRESHOLD) / (BRIM_GOLD_TARGET - BRIM_DOME_THRESHOLD), 0, 1);
+    const freq = 0.98 + t * 0.48; // ~59 to ~88 bpm
+    const prevBeat = Math.floor(state.heartbeatPhase);
+    state.heartbeatPhase += dt * freq;
+    if (Math.floor(state.heartbeatPhase) > prevBeat && onEvent) {
+      onEvent({ type: 'heartbeat', intensity: t });
+    }
+  }
+
+  // Charge timer (nonlinear ease over 1.45s)
+  if (state.charging && state.phase === 'play') {
+    state.chargeTime = Math.min(1.45, state.chargeTime + dt);
+    state.charge = brimClamp(state.chargeTime / 1.45, 0.04, 1.0);
+  }
+
+  // Falling drop kinematics
+  if (state.fallingDrop && state.phase === 'play') {
+    const d = state.fallingDrop;
+    d.vy += 3.15 * dt; // Gravity
+    d.y -= d.vy * dt;
+    const levelU = fillPctToHeightU(state.vessel, state.table, state.fillPct);
+    const domeH = computeDomeHeight(state.vessel, state.fillPct);
+    const surfaceY = levelU + domeH + state.h[BRIM_CENTER];
+    if (d.y <= surfaceY) {
+      state.fallingDrop = null;
+      const result = resolveDropImpact(state, d);
+      if (onEvent) onEvent({ type: 'impact', ...result });
+    }
+  }
+
+  // 1D/2D coupled spring wave column simulation
+  const inDome = state.fillPct >= BRIM_DOME_THRESHOLD;
+  const k = inDome ? 24.0 : 18.0;
+  const damping = inDome ? 0.34 : 0.22;
+  const spread = 0.16;
+  const h = state.h;
+  const v = state.v;
+
+  for (let i = 1; i < BRIM_NODES - 1; i++) {
+    const force = -k * h[i] - damping * v[i];
+    v[i] += force * dt;
+    h[i] += v[i] * dt;
+  }
+
+  const leftD = new Float64Array(BRIM_NODES);
+  const rightD = new Float64Array(BRIM_NODES);
+  for (let pass = 0; pass < 2; pass++) {
+    for (let i = 1; i < BRIM_NODES - 1; i++) {
+      leftD[i] = spread * (h[i] - h[i - 1]);
+      v[i - 1] += leftD[i];
+      rightD[i] = spread * (h[i] - h[i + 1]);
+      v[i + 1] += rightD[i];
+    }
+    for (let i = 1; i < BRIM_NODES - 1; i++) {
+      h[i - 1] += leftD[i] * 0.04;
+      h[i + 1] += rightD[i] * 0.04;
+    }
+  }
+
+  // Boundary conditions: pinned meniscus on glass rim in dome zone; free wall reflection below
+  if (inDome) {
+    h[0] = 0; v[0] = 0;
+    h[BRIM_NODES - 1] = 0; v[BRIM_NODES - 1] = 0;
+  } else {
+    h[0] = h[1] * 0.72; v[0] = v[1] * 0.5;
+    h[BRIM_NODES - 1] = h[BRIM_NODES - 2] * 0.72; v[BRIM_NODES - 1] = v[BRIM_NODES - 2] * 0.5;
+  }
+
+  // Clamp numerical explosion safeguard
+  for (let i = 0; i < BRIM_NODES; i++) {
+    h[i] = brimClamp(h[i], -0.14, 0.14);
+    v[i] = brimClamp(v[i], -1.8, 1.8);
+  }
+
+  // Ambient dome crest spill check after wave rebound (when high tension sloshes over!)
+  if (state.phase === 'play' && state.fillPct >= 97.6) {
+    const margin = brimCriticalMargin(state.fillPct);
+    if (brimSurfaceWaveEnergy(state) > margin * 1.18) {
+      triggerSpill(state, 'rim');
+      if (onEvent) onEvent({ type: 'impact', outcome: 'spill', reason: 'rim', fillPct: state.fillPct, scoreGain: 0, prevFill: state.fillPct });
+    }
+  }
+
+  // Update splash/overflow particles
+  for (let i = state.particles.length - 1; i >= 0; i--) {
+    const p = state.particles[i];
+    p.life += dt;
+    if (p.life >= p.maxLife) {
+      state.particles.splice(i, 1);
+      continue;
+    }
+    p.vy -= 1.85 * dt;
+    p.x += p.vx * dt;
+    p.y += p.vy * dt;
+    if (p.spill && p.y < 0.02) {
+      p.y = 0.02;
+      p.vy *= -0.15;
+      p.vx *= 0.65;
+    }
+  }
+}
+
+function stepBrim(state, rawDt, onEvent) {
+  const dt = brimClamp(rawDt, 0, 0.05);
+  const fixed = 1 / 120;
+  state.accum += dt;
+  let steps = 0;
+  while (state.accum >= fixed && steps < 8) {
+    stepPhysicsFixed(state, fixed, onEvent);
+    state.accum -= fixed;
+    steps++;
+  }
+}
+
+function canPassCup(state) {
+  if (!state || state.phase !== 'play') return false;
+  if (state.fillPct < BRIM_RELAY_MIN) return false;
+  if (state.fallingDrop || state.charging) return false;
+  if (state.isRelay && state.dropsSinceRelay < 1) return false;
+  return true;
+}
+
+function buildEmojiReport(state, vesselName, shareUrl, releaseLabel) {
+  const iconMap = {
+    calm: '💧',
+    cancel: '✨',
+    peak: '〰️',
+    dome: '🌈',
+    gold: '👑',
+    spill: '💥'
+  };
+  const ratioBlocks = Math.round(brimClamp(state.peakFillPct, 0, 100) / 20);
+  const bar = (state.peakFillPct >= BRIM_DOME_THRESHOLD ? '🟦'.repeat(4) + '🟨' :
+    '🟦'.repeat(ratioBlocks) + '⬜'.repeat(Math.max(0, 5 - ratioBlocks)));
+  const trail = state.waveEvents.slice(-8).map(k => iconMap[k] || '💧').join('') || '💧';
+  const header = state.mode === 'daily'
+    ? 'BRIM Daily ' + state.dailyDate + ' · ' + releaseLabel
+    : 'BRIM · ' + releaseLabel;
+  const lines = [
+    header,
+    vesselName + ' · ' + state.peakFillPct.toFixed(1) + '% ' + bar,
+    trail,
+    'Drops ' + state.drops + ' · Cancels ' + state.cancels + ' · Score ' + state.score.toLocaleString('en-US')
+  ];
+  if (state.isRelay || state.incomingChain > 0) {
+    lines.push('Relay #' + (state.incomingChain + (canPassCup(state) ? 1 : 0)));
+  }
+  if (shareUrl) lines.push(shareUrl);
+  return lines.join('\n');
+}
+
+const BrimPhysics = {
+  BRIM_VESSELS,
+  BRIM_ORDER,
+  BRIM_NODES,
+  BRIM_CENTER,
+  BRIM_DOME_THRESHOLD,
+  BRIM_GOLD_TARGET,
+  BRIM_MAX_FILL,
+  BRIM_RELAY_MIN,
+  brimTodayISO,
+  buildDailyVessel,
+  getVessel,
+  buildVolumeTable,
+  fillPctToHeightU,
+  heightUToFillPct,
+  computeDomeHeight,
+  dropMetricsFromCharge,
+  computeDropScore,
+  encodeRelayPayload,
+  decodeRelayPayload,
+  parseRelayHash,
+  createBrimState,
+  brimSurfaceWaveEnergy,
+  brimCriticalMargin,
+  startDropCharge,
+  releaseDropCharge,
+  cancelDropCharge,
+  stepBrim,
+  canPassCup,
+  buildEmojiReport
+};
+
+if (typeof module !== 'undefined') module.exports = BrimPhysics;
+</script>
+<script>
+'use strict';
+
+// Pure WebAudio Helmholtz cavity resonance & surface tension sound engine.
+// Zero external audio files. Starts strictly after the first user gesture.
+
+const BrimAudio = (() => {
+  let ctx = null;
+  let master = null;
+  let muted = false;
+  let chargeOsc = null;
+  let chargeGain = null;
+  let tensionOscA = null;
+  let tensionOscB = null;
+  let tensionGain = null;
+  let noiseBuf = null;
+
+  function ensureContext() {
+    if (ctx) {
+      if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+      return ctx;
+    }
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return null;
+    try {
+      ctx = new AC();
+      master = ctx.createGain();
+      master.gain.value = muted ? 0 : 0.85;
+      master.connect(ctx.destination);
+
+      // Reusable soft white noise buffer (0.6s) for delicate water micro-texture
+      const len = Math.floor(ctx.sampleRate * 0.6);
+      noiseBuf = ctx.createBuffer(1, len, ctx.sampleRate);
+      const ch = noiseBuf.getChannelData(0);
+      for (let i = 0; i < len; i++) ch[i] = Math.random() * 2 - 1;
+    } catch {
+      ctx = null;
+    }
+    return ctx;
+  }
+
+  function setMuted(next) {
+    muted = Boolean(next);
+    if (master && ctx) {
+      master.gain.setTargetAtTime(muted ? 0 : 0.85, ctx.currentTime, 0.03);
+    }
+    if (muted) stopCharge();
+  }
+
+  function isMuted() {
+    return muted;
+  }
+
+  // Helmholtz cavity resonance frequency rises cleanly as air volume shrinks
+  function helmholtzFreq(fillPct, neckResonance) {
+    const airFrac = Math.max(0.038, 1 - Math.min(99.8, Math.max(0, fillPct)) / 102.5);
+    const base = 225 * (neckResonance || 1.0);
+    return Math.min(1820, base / Math.pow(airFrac, 0.48));
+  }
+
+  function startCharge() {
+    if (muted) return;
+    const ac = ensureContext();
+    if (!ac) return;
+    stopCharge();
+    const now = ac.currentTime;
+    chargeOsc = ac.createOscillator();
+    chargeGain = ac.createGain();
+    chargeOsc.type = 'sine';
+    chargeOsc.frequency.setValueAtTime(340, now);
+    chargeGain.gain.setValueAtTime(0.0001, now);
+    chargeGain.gain.linearRampToValueAtTime(0.04, now + 0.08);
+    chargeOsc.connect(chargeGain);
+    chargeGain.connect(master);
+    chargeOsc.start(now);
+  }
+
+  function updateCharge(frac, fillPct) {
+    if (!chargeOsc || !ctx || muted) return;
+    const now = ctx.currentTime;
+    const pitch = 340 + frac * 390 + (fillPct / 100) * 140;
+    chargeOsc.frequency.setTargetAtTime(pitch, now, 0.03);
+    if (chargeGain) {
+      chargeGain.gain.setTargetAtTime(0.025 + frac * 0.04, now, 0.04);
+    }
+  }
+
+  function stopCharge() {
+    if (chargeOsc && ctx) {
+      const now = ctx.currentTime;
+      const o = chargeOsc;
+      const g = chargeGain;
+      chargeOsc = null;
+      chargeGain = null;
+      try {
+        g.gain.cancelScheduledValues(now);
+        g.gain.setTargetAtTime(0.0001, now, 0.02);
+        o.stop(now + 0.08);
+      } catch {}
+    }
+  }
+
+  function playDrop(fillPct, neckResonance, charge, isDome) {
+    if (muted) return;
+    const ac = ensureContext();
+    if (!ac) return;
+    const now = ac.currentTime;
+    const fH = helmholtzFreq(fillPct, neckResonance);
+
+    // 1. Hollow Helmholtz cavity ping
+    const cav = ac.createOscillator();
+    const cavG = ac.createGain();
+    cav.type = 'sine';
+    cav.frequency.setValueAtTime(fH * 0.94, now);
+    cav.frequency.exponentialRampToValueAtTime(fH, now + 0.055);
+    const vol = isDome ? 0.14 : 0.22 + charge * 0.08;
+    cavG.gain.setValueAtTime(0.0001, now);
+    cavG.gain.linearRampToValueAtTime(vol, now + 0.012);
+    cavG.gain.exponentialRampToValueAtTime(0.0001, now + 0.28 + (1 - fillPct / 120) * 0.22);
+    cav.connect(cavG);
+    cavG.connect(master);
+    cav.start(now);
+    cav.stop(now + 0.56);
+
+    // 2. Minnaert bubble chirp ("bloop")
+    const bub = ac.createOscillator();
+    const bubG = ac.createGain();
+    bub.type = 'sine';
+    const bFreq = (isDome ? fH * 0.85 : 390 + (1 - charge) * 280);
+    bub.frequency.setValueAtTime(bFreq, now);
+    bub.frequency.exponentialRampToValueAtTime(bFreq * 1.62, now + 0.068);
+    bubG.gain.setValueAtTime(0.0001, now);
+    bubG.gain.linearRampToValueAtTime(isDome ? 0.08 : 0.16, now + 0.008);
+    bubG.gain.exponentialRampToValueAtTime(0.0001, now + 0.095);
+    bub.connect(bubG);
+    bubG.connect(master);
+    bub.start(now);
+    bub.stop(now + 0.12);
+
+    // 3. Soft filtered water splash (silenced inside 95%+ dome zone for eerie tension!)
+    if (!isDome && noiseBuf) {
+      const noiseNode = ac.createBufferSource();
+      noiseNode.buffer = noiseBuf;
+      const filt = ac.createBiquadFilter();
+      filt.type = 'bandpass';
+      filt.frequency.setValueAtTime(1100 + fillPct * 12, now);
+      filt.Q.value = 1.6;
+      const nG = ac.createGain();
+      nG.gain.setValueAtTime(0.0001, now);
+      nG.gain.linearRampToValueAtTime(0.06 + charge * 0.11, now + 0.01);
+      nG.gain.exponentialRampToValueAtTime(0.0001, now + 0.12 + charge * 0.12);
+      noiseNode.connect(filt);
+      filt.connect(nG);
+      nG.connect(master);
+      noiseNode.start(now);
+      noiseNode.stop(now + 0.30);
+    }
+  }
+
+  // Liuli glass chime for miraculous trough wave cancellation
+  function playCancelChime(combo) {
+    if (muted) return;
+    const ac = ensureContext();
+    if (!ac) return;
+    const now = ac.currentTime;
+    const semis = Math.min(combo, 6) * 2;
+    const root = 1046.5 * Math.pow(2, semis / 12); // Bright C6 ascending
+    const ratios = [1.0, 2.0, 2.756, 4.02];
+    ratios.forEach((r, idx) => {
+      const o = ac.createOscillator();
+      const g = ac.createGain();
+      o.type = 'sine';
+      o.frequency.setValueAtTime(root * r, now);
+      const peak = (0.14 / (idx + 1));
+      const dec = 1.05 - idx * 0.16;
+      g.gain.setValueAtTime(0.0001, now);
+      g.gain.linearRampToValueAtTime(peak, now + 0.008);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + dec);
+      o.connect(g);
+      g.connect(master);
+      o.start(now);
+      o.stop(now + dec + 0.05);
+    });
+  }
+
+  function playGoldenChord() {
+    if (muted) return;
+    const ac = ensureContext();
+    if (!ac) return;
+    const now = ac.currentTime;
+    [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((freq, i) => {
+      const o = ac.createOscillator();
+      const g = ac.createGain();
+      o.type = 'sine';
+      o.frequency.setValueAtTime(freq, now + i * 0.055);
+      g.gain.setValueAtTime(0.0001, now + i * 0.055);
+      g.gain.linearRampToValueAtTime(0.11 / (1 + i * 0.18), now + i * 0.055 + 0.03);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + i * 0.055 + 1.9);
+      o.connect(g);
+      g.connect(master);
+      o.start(now + i * 0.055);
+      o.stop(now + i * 0.055 + 2.0);
+    });
+  }
+
+  // Deep-water heartbeat + glass tension hum for the 95%+ dome silence zone
+  function playHeartbeat(intensity) {
+    if (muted) return;
+    const ac = ensureContext();
+    if (!ac) return;
+    const now = ac.currentTime;
+    const amp = 0.24 + intensity * 0.18;
+    [0, 0.22].forEach((offset, idx) => {
+      const o = ac.createOscillator();
+      const g = ac.createGain();
+      o.type = 'sine';
+      const base = idx === 0 ? 58 : 49;
+      o.frequency.setValueAtTime(base * 1.15, now + offset);
+      o.frequency.exponentialRampToValueAtTime(base * 0.72, now + offset + 0.16);
+      g.gain.setValueAtTime(0.0001, now + offset);
+      g.gain.linearRampToValueAtTime(idx === 0 ? amp : amp * 0.68, now + offset + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + offset + 0.22);
+      o.connect(g);
+      g.connect(master);
+      o.start(now + offset);
+      o.stop(now + offset + 0.25);
+    });
+  }
+
+  function updateDomeTension(active, intensity) {
+    if (!ctx || !master) return;
+    const now = ctx.currentTime;
+    if (active && !muted) {
+      if (!tensionOscA) {
+        tensionOscA = ctx.createOscillator();
+        tensionOscB = ctx.createOscillator();
+        tensionGain = ctx.createGain();
+        tensionOscA.type = 'sine';
+        tensionOscB.type = 'sine';
+        tensionGain.gain.value = 0.0001;
+        tensionOscA.connect(tensionGain);
+        tensionOscB.connect(tensionGain);
+        tensionGain.connect(master);
+        tensionOscA.start(now);
+        tensionOscB.start(now);
+      }
+      const f = 1040 + intensity * 220;
+      tensionOscA.frequency.setTargetAtTime(f, now, 0.12);
+      tensionOscB.frequency.setTargetAtTime(f + 2.8 + intensity * 2.2, now, 0.12);
+      tensionGain.gain.setTargetAtTime(0.012 + intensity * 0.022, now, 0.15);
+    } else if (tensionGain) {
+      tensionGain.gain.setTargetAtTime(0.0001, now, 0.18);
+    }
+  }
+
+  function playSpill() {
+    updateDomeTension(false, 0);
+    stopCharge();
+    if (muted) return;
+    const ac = ensureContext();
+    if (!ac) return;
+    const now = ac.currentTime;
+
+    if (noiseBuf) {
+      const noiseNode = ac.createBufferSource();
+      noiseNode.buffer = noiseBuf;
+      const filt = ac.createBiquadFilter();
+      filt.type = 'lowpass';
+      filt.frequency.setValueAtTime(1600, now);
+      filt.frequency.exponentialRampToValueAtTime(220, now + 0.58);
+      const g = ac.createGain();
+      g.gain.setValueAtTime(0.0001, now);
+      g.gain.linearRampToValueAtTime(0.32, now + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + 0.58);
+      noiseNode.connect(filt);
+      filt.connect(g);
+      g.connect(master);
+      noiseNode.start(now);
+      noiseNode.stop(now + 0.60);
+    }
+
+    const thud = ac.createOscillator();
+    const tG = ac.createGain();
+    thud.type = 'triangle';
+    thud.frequency.setValueAtTime(165, now);
+    thud.frequency.exponentialRampToValueAtTime(52, now + 0.34);
+    tG.gain.setValueAtTime(0.24, now);
+    tG.gain.exponentialRampToValueAtTime(0.0001, now + 0.38);
+    thud.connect(tG);
+    tG.connect(master);
+    thud.start(now);
+    thud.stop(now + 0.42);
+  }
+
+  return {
+    unlock: ensureContext,
+    setMuted,
+    isMuted,
+    startCharge,
+    updateCharge,
+    stopCharge,
+    playDrop,
+    playCancelChime,
+    playGoldenChord,
+    playHeartbeat,
+    updateDomeTension,
+    playSpill
+  };
+})();
+</script>
+<script>
+'use strict';
+
+// Minimalist translucent glass optical renderer for BRIM.
+// Zero external images, pure Canvas 2D geometry, caustics, and rainbow meniscus dispersion.
+
+const BrimRenderer = (() => {
+  function buildVesselPath(ctx, vessel, cx, bottomY, scale, steps = 40) {
+    ctx.beginPath();
+    // Left wall bottom -> top
+    for (let i = 0; i <= steps; i++) {
+      const u = i / steps;
+      const hw = vessel.profile(u) * scale;
+      const x = cx - hw;
+      const y = bottomY - u * scale;
+      if (i === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    }
+    // Right wall top -> bottom
+    for (let i = steps; i >= 0; i--) {
+      const u = i / steps;
+      const hw = vessel.profile(u) * scale;
+      const x = cx + hw;
+      const y = bottomY - u * scale;
+      ctx.lineTo(x, y);
+    }
+    ctx.closePath();
+  }
+
+  function render(ctx, width, height, state, labels) {
+    const vessel = state.vessel;
+    const isDome = state.fillPct >= BrimPhysics.BRIM_DOME_THRESHOLD;
+    const isGold = state.fillPct >= BrimPhysics.BRIM_GOLD_TARGET - 0.04;
+    const domeProgress = isDome
+      ? Math.min(1, (state.fillPct - BrimPhysics.BRIM_DOME_THRESHOLD) /
+          (BrimPhysics.BRIM_GOLD_TARGET - BrimPhysics.BRIM_DOME_THRESHOLD))
+      : 0;
+
+    ctx.clearRect(0, 0, width, height);
+
+    // Coordinate layout scaled gracefully to both desktop (1280x800) and mobile (390x844)
+    const maxScaleH = height * 0.56;
+    const maxScaleW = width * 0.86;
+    const scale = Math.max(150, Math.min(maxScaleH, maxScaleW, 380));
+    const cx = width * 0.5;
+    const extraStem = vessel.id === 'wine' ? scale * 0.22 : 0;
+    const bottomY = height * 0.77 - extraStem * 0.52;
+    const tilt = vessel.tiltRad || 0;
+    const pivotY = bottomY - scale * 0.48;
+
+    // Subtle tabletop ground glow & contact shadow
+    const tableY = bottomY + extraStem + scale * 0.055;
+    const shadow = ctx.createRadialGradient(cx, tableY, 4, cx, tableY, scale * 0.48);
+    if (isDome) {
+      shadow.addColorStop(0, isGold ? 'rgba(218, 176, 68, 0.24)' : 'rgba(86, 198, 224, 0.18)');
+      shadow.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    } else {
+      shadow.addColorStop(0, 'rgba(22, 46, 52, 0.16)');
+      shadow.addColorStop(1, 'rgba(22, 46, 52, 0)');
+    }
+    ctx.fillStyle = shadow;
+    ctx.beginPath();
+    ctx.ellipse(cx, tableY, scale * 0.46, scale * 0.068, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Puddle on spill game over
+    if (state.phase === 'gameover') {
+      const pProg = Math.min(1, state.spillTimer * 1.6);
+      const puddleR = scale * (0.28 + pProg * 0.34);
+      const pg = ctx.createRadialGradient(cx, tableY, 2, cx, tableY, puddleR);
+      pg.addColorStop(0, 'rgba(56, 168, 192, 0.42)');
+      pg.addColorStop(0.75, 'rgba(42, 138, 166, 0.20)');
+      pg.addColorStop(1, 'rgba(42, 138, 166, 0)');
+      ctx.fillStyle = pg;
+      ctx.beginPath();
+      ctx.ellipse(cx, tableY + 2, puddleR, puddleR * 0.15, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Minimalist wineglass stem or tilted tube wire stand
+    ctx.save();
+    if (vessel.id === 'wine') {
+      const stemTop = bottomY - scale * 0.03;
+      const footY = bottomY + extraStem;
+      ctx.strokeStyle = isDome ? 'rgba(218, 238, 245, 0.58)' : 'rgba(52, 78, 86, 0.36)';
+      ctx.lineWidth = Math.max(2.5, scale * 0.018);
+      ctx.beginPath();
+      ctx.moveTo(cx, stemTop);
+      ctx.lineTo(cx, footY);
+      ctx.stroke();
+      ctx.lineWidth = Math.max(2, scale * 0.012);
+      ctx.beginPath();
+      ctx.ellipse(cx, footY, scale * 0.22, scale * 0.032, 0, 0, Math.PI * 2);
+      ctx.stroke();
+    } else if (Math.abs(tilt) > 0.01) {
+      // Minimalist wire cradle supporting tilted test tube
+      ctx.strokeStyle = isDome ? 'rgba(210, 226, 232, 0.32)' : 'rgba(46, 68, 72, 0.28)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(cx - scale * 0.26, tableY);
+      ctx.lineTo(cx - scale * 0.14, pivotY + scale * 0.06);
+      ctx.moveTo(cx + scale * 0.24, tableY);
+      ctx.lineTo(cx + scale * 0.12, pivotY - scale * 0.12);
+      ctx.moveTo(cx - scale * 0.30, tableY);
+      ctx.lineTo(cx + scale * 0.28, tableY);
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    // Rotate canvas cleanly around pivot for tilted vessel walls & water clipping
+    ctx.save();
+    ctx.translate(cx, pivotY);
+    ctx.rotate(tilt);
+    ctx.translate(-cx, -pivotY);
+
+    // 1. Subtle glass rear wall fill
+    buildVesselPath(ctx, vessel, cx, bottomY, scale);
+    const backGrad = ctx.createLinearGradient(cx - scale * 0.35, bottomY, cx + scale * 0.35, bottomY - scale);
+    if (isDome) {
+      backGrad.addColorStop(0, 'rgba(255, 255, 255, 0.06)');
+      backGrad.addColorStop(0.5, 'rgba(180, 225, 240, 0.03)');
+      backGrad.addColorStop(1, 'rgba(255, 255, 255, 0.11)');
+    } else {
+      backGrad.addColorStop(0, 'rgba(255, 255, 255, 0.42)');
+      backGrad.addColorStop(0.55, 'rgba(235, 246, 248, 0.22)');
+      backGrad.addColorStop(1, 'rgba(255, 255, 255, 0.56)');
+    }
+    ctx.fillStyle = backGrad;
+    ctx.fill();
+
+    // 2. Clipped interior liquid body
+    const levelU = BrimPhysics.fillPctToHeightU(vessel, state.table, state.displayFillPct);
+    const surfY = bottomY - levelU * scale;
+    const hwAtSurf = vessel.profile(Math.min(1, levelU)) * scale;
+    const nodes = BrimPhysics.BRIM_NODES;
+
+    ctx.save();
+    buildVesselPath(ctx, vessel, cx, bottomY, scale);
+    ctx.clip();
+
+    // Water fill polygon tracing exact spring wave nodes
+    ctx.beginPath();
+    const spanL = cx - scale * 0.52;
+    const spanR = cx + scale * 0.52;
+    ctx.moveTo(spanL, bottomY + scale * 0.25);
+    ctx.lineTo(spanL, surfY);
+    for (let i = 0; i < nodes; i++) {
+      const f = i / (nodes - 1);
+      const nx = cx - hwAtSurf * 1.06 + f * hwAtSurf * 2.12;
+      const ny = surfY - state.h[i] * scale;
+      ctx.lineTo(nx, ny);
+    }
+    ctx.lineTo(spanR, surfY);
+    ctx.lineTo(spanR, bottomY + scale * 0.25);
+    ctx.closePath();
+
+    const waterGrad = ctx.createLinearGradient(cx, surfY, cx, bottomY);
+    if (isDome) {
+      waterGrad.addColorStop(0, isGold ? 'rgba(92, 212, 232, 0.88)' : 'rgba(64, 188, 212, 0.86)');
+      waterGrad.addColorStop(0.45, 'rgba(28, 128, 158, 0.90)');
+      waterGrad.addColorStop(1, 'rgba(12, 62, 84, 0.94)');
+    } else {
+      waterGrad.addColorStop(0, 'rgba(62, 174, 194, 0.72)');
+      waterGrad.addColorStop(0.55, 'rgba(30, 128, 152, 0.82)');
+      waterGrad.addColorStop(1, 'rgba(18, 86, 108, 0.90)');
+    }
+    ctx.fillStyle = waterGrad;
+    ctx.fill();
+
+    // Subtle internal optical caustics
+    ctx.globalAlpha = isDome ? 0.24 : 0.16;
+    ctx.strokeStyle = '#dff8ff';
+    ctx.lineWidth = Math.max(1.5, scale * 0.008);
+    for (let c = 0; c < 2; c++) {
+      ctx.beginPath();
+      const baseCY = surfY + (bottomY - surfY) * (0.28 + c * 0.34);
+      for (let s = 0; s <= 18; s++) {
+        const px = cx - scale * 0.38 + (s / 18) * scale * 0.76;
+        const py = baseCY + Math.sin(s * 0.55 + state.ambientPhase * (1.1 + c * 0.4) + c * 2) * scale * 0.018;
+        if (s === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+
+    // Bright surface meniscus ribbon tracing spring nodes inside the glass
+    if (!isDome) {
+      ctx.beginPath();
+      for (let i = 0; i < nodes; i++) {
+        const f = i / (nodes - 1);
+        const nx = cx - hwAtSurf * 1.06 + f * hwAtSurf * 2.12;
+        const ny = surfY - state.h[i] * scale;
+        if (i === 0) ctx.moveTo(nx, ny);
+        else ctx.lineTo(nx, ny);
+      }
+      ctx.strokeStyle = state.cancelFlash > 0.1
+        ? `rgba(255, 250, 215, ${0.75 + state.cancelFlash * 0.25})`
+        : 'rgba(224, 249, 255, 0.88)';
+      ctx.lineWidth = Math.max(2, scale * 0.010);
+      ctx.stroke();
+
+      // Subtle equilibrium hairline showing wave trough vs peak cleanly!
+      if (BrimPhysics.brimSurfaceWaveEnergy(state) > 0.006) {
+        ctx.save();
+        ctx.setLineDash([4, 4]);
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.32)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(cx - hwAtSurf, surfY);
+        ctx.lineTo(cx + hwAtSurf, surfY);
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
+    ctx.restore(); // end interior liquid clip
+
+    // 3. SURFACE TENSION DOME (ABOVE THE RIM when fillPct >= 95%!)
+    const rimY = bottomY - scale;
+    const rimW = vessel.rimHalfW * scale;
+    const domeH = BrimPhysics.computeDomeHeight(vessel, state.displayFillPct) * scale;
+
+    if (domeH > 0.5) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(cx - rimW, rimY + 2);
+      for (let i = 0; i < nodes; i++) {
+        const f = i / (nodes - 1);
+        const nx = cx - rimW + f * rimW * 2;
+        // Sessile parabolic-sinusoidal cap pinned to rim edges + live spring waves on top!
+        const arch = Math.pow(Math.sin(f * Math.PI), 0.72) * domeH;
+        const ny = rimY - arch - state.h[i] * scale * 0.85;
+        ctx.lineTo(nx, ny);
+      }
+      ctx.lineTo(cx + rimW, rimY + 2);
+      ctx.closePath();
+
+      const dg = ctx.createRadialGradient(cx - rimW * 0.2, rimY - domeH * 0.72, 2, cx, rimY, Math.max(rimW, domeH) * 1.15);
+      dg.addColorStop(0, isGold ? 'rgba(255, 250, 214, 0.94)' : 'rgba(204, 248, 255, 0.90)');
+      dg.addColorStop(0.55, 'rgba(66, 194, 218, 0.88)');
+      dg.addColorStop(1, 'rgba(24, 118, 146, 0.94)');
+      ctx.fillStyle = dg;
+      ctx.fill();
+
+      // Rainbow chromatic dispersion prism edge arcs!
+      const prismBands = [
+        { dy: -3.2, color: `rgba(255, 112, 112, ${0.28 + domeProgress * 0.42})`, lw: 2.2 },
+        { dy: -1.8, color: `rgba(255, 216, 102, ${0.32 + domeProgress * 0.45})`, lw: 2.0 },
+        { dy: -0.4, color: `rgba(104, 242, 218, ${0.35 + domeProgress * 0.45})`, lw: 2.0 },
+        { dy: 1.0,  color: `rgba(154, 134, 255, ${0.26 + domeProgress * 0.42})`, lw: 1.9 }
+      ];
+      for (const band of prismBands) {
+        ctx.beginPath();
+        for (let i = 0; i < nodes; i++) {
+          const f = i / (nodes - 1);
+          const nx = cx - rimW + f * rimW * 2;
+          const arch = Math.pow(Math.sin(f * Math.PI), 0.72) * domeH;
+          const ny = rimY - arch - state.h[i] * scale * 0.85 + band.dy;
+          if (i === 0) ctx.moveTo(nx, ny);
+          else ctx.lineTo(nx, ny);
+        }
+        ctx.strokeStyle = band.color;
+        ctx.lineWidth = band.lw;
+        ctx.stroke();
+      }
+
+      // Crisp specular highlight crescent
+      ctx.beginPath();
+      ctx.arc(cx - rimW * 0.28, rimY - domeH * 0.34, Math.max(4, domeH * 0.55), Math.PI * 1.15, Math.PI * 1.62);
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.85)';
+      ctx.lineWidth = Math.max(1.8, scale * 0.008);
+      ctx.stroke();
+
+      // Golden crown aura at 99.8%
+      if (isGold || state.goldFlash > 0.05) {
+        const pulse = 0.55 + Math.sin(state.ambientPhase * 4) * 0.25 + state.goldFlash * 0.3;
+        const aura = ctx.createRadialGradient(cx, rimY - domeH * 0.75, 4, cx, rimY - domeH * 0.5, rimW * 1.55);
+        aura.addColorStop(0, `rgba(255, 224, 128, ${Math.min(0.65, pulse * 0.5)})`);
+        aura.addColorStop(1, 'rgba(255, 224, 128, 0)');
+        ctx.fillStyle = aura;
+        ctx.beginPath();
+        ctx.ellipse(cx, rimY - domeH * 0.55, rimW * 1.55, Math.max(18, domeH * 1.6), 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    // 4. Delicate laboratory graduation ticks (80% relay mark, 95% dome mark)
+    const marks = [
+      { pct: BrimPhysics.BRIM_RELAY_MIN, strong: false },
+      { pct: BrimPhysics.BRIM_DOME_THRESHOLD, strong: true }
+    ];
+    for (const m of marks) {
+      const mu = BrimPhysics.fillPctToHeightU(vessel, state.table, m.pct);
+      const my = bottomY - mu * scale;
+      const mhw = vessel.profile(mu) * scale;
+      ctx.strokeStyle = isDome
+        ? (m.strong ? 'rgba(255, 226, 130, 0.65)' : 'rgba(218, 238, 245, 0.30)')
+        : (m.strong ? 'rgba(184, 134, 27, 0.58)' : 'rgba(30, 62, 68, 0.24)');
+      ctx.lineWidth = m.strong ? 1.5 : 1;
+      ctx.beginPath();
+      ctx.moveTo(cx + mhw - 12, my);
+      ctx.lineTo(cx + mhw - 1, my);
+      ctx.stroke();
+    }
+
+    // 5. Glass shell strokes & crisp optical reflections
+    buildVesselPath(ctx, vessel, cx, bottomY, scale);
+    ctx.strokeStyle = isDome ? 'rgba(220, 242, 248, 0.72)' : 'rgba(34, 62, 68, 0.44)';
+    ctx.lineWidth = Math.max(2, scale * 0.009);
+    ctx.stroke();
+
+    // Left frosted specular ribbon
+    ctx.save();
+    ctx.beginPath();
+    for (let i = 3; i <= 36; i++) {
+      const u = i / 40;
+      const hw = vessel.profile(u) * scale;
+      const x = cx - hw + Math.max(5, hw * 0.14);
+      const y = bottomY - u * scale;
+      if (i === 3) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    }
+    ctx.strokeStyle = isDome ? 'rgba(255, 255, 255, 0.28)' : 'rgba(255, 255, 255, 0.74)';
+    ctx.lineWidth = Math.max(2.5, scale * 0.015);
+    ctx.lineCap = 'round';
+    ctx.stroke();
+    ctx.restore();
+
+    // Crisp glass rim lip ellipse
+    ctx.beginPath();
+    ctx.ellipse(cx, rimY, rimW, Math.max(4, rimW * 0.13), 0, 0, Math.PI * 2);
+    ctx.strokeStyle = isGold ? 'rgba(255, 224, 126, 0.92)'
+      : isDome ? 'rgba(224, 246, 255, 0.85)'
+      : 'rgba(34, 62, 68, 0.56)';
+    ctx.lineWidth = Math.max(2, scale * 0.010);
+    ctx.stroke();
+
+    // Cancel mirror ring feedback!
+    if (state.cancelFlash > 0.02) {
+      const prog = 1 - state.cancelFlash;
+      ctx.beginPath();
+      ctx.ellipse(cx, surfY, hwAtSurf * (0.25 + prog * 0.85), Math.max(3, hwAtSurf * 0.12 * (0.4 + prog)), 0, 0, Math.PI * 2);
+      ctx.strokeStyle = `rgba(255, 246, 198, ${state.cancelFlash * 0.9})`;
+      ctx.lineWidth = 2.5 * state.cancelFlash + 0.8;
+      ctx.stroke();
+    }
+
+    // 6. Splash & overflow droplets (vessel local space)
+    for (const p of state.particles) {
+      const alpha = Math.max(0, 1 - p.life / p.maxLife);
+      const px = cx + p.x * scale;
+      const py = bottomY - p.y * scale;
+      ctx.fillStyle = isDome
+        ? `rgba(168, 242, 255, ${alpha * 0.9})`
+        : `rgba(42, 158, 182, ${alpha * 0.86})`;
+      ctx.beginPath();
+      ctx.arc(px, py, Math.max(1.5, p.r * scale), 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    ctx.restore(); // end vessel tilt transform
+
+    // 7. Pipette tip & growing pendant drop (always vertical world gravity!)
+    const tipY = bottomY - scale * 1.29;
+    const tipX = cx;
+
+    // Minimalist glass pipette nozzle
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(tipX - 8, 0);
+    ctx.lineTo(tipX - 4, tipY - 12);
+    ctx.lineTo(tipX - 2, tipY);
+    ctx.lineTo(tipX + 2, tipY);
+    ctx.lineTo(tipX + 4, tipY - 12);
+    ctx.lineTo(tipX + 8, 0);
+    ctx.strokeStyle = isDome ? 'rgba(218, 240, 246, 0.56)' : 'rgba(34, 62, 68, 0.36)';
+    ctx.lineWidth = 1.6;
+    ctx.stroke();
+    ctx.fillStyle = isDome ? 'rgba(130, 224, 244, 0.16)' : 'rgba(255, 255, 255, 0.45)';
+    ctx.fill();
+
+    // Growing pendant drop while player holds down
+    if (state.charging && state.phase === 'play') {
+      const metrics = BrimPhysics.dropMetricsFromCharge(state.charge, vessel);
+      const dr = metrics.radius * scale;
+      const stretch = 1.0 + state.charge * 0.38;
+      const dropCY = tipY + dr * stretch * 0.92;
+
+      // Subtle precision charge ring around pipette tip
+      ctx.beginPath();
+      const danger = state.fillPct >= 86 && state.charge > 0.45;
+      ctx.arc(tipX, tipY + 2, Math.max(18, dr + 10), -Math.PI * 0.5, -Math.PI * 0.5 + state.charge * Math.PI * 2);
+      ctx.strokeStyle = danger ? 'rgba(224, 96, 84, 0.72)'
+        : isDome ? 'rgba(255, 226, 134, 0.72)'
+        : 'rgba(29, 93, 107, 0.48)';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      // Organic teardrop path
+      ctx.beginPath();
+      ctx.moveTo(tipX, tipY - 1);
+      ctx.bezierCurveTo(
+        tipX + dr * 0.35, tipY + dr * 0.3,
+        tipX + dr, dropCY - dr * 0.35,
+        tipX, dropCY + dr
+      );
+      ctx.bezierCurveTo(
+        tipX - dr, dropCY - dr * 0.35,
+        tipX - dr * 0.35, tipY + dr * 0.3,
+        tipX, tipY - 1
+      );
+      ctx.closePath();
+      const dropG = ctx.createRadialGradient(tipX - dr * 0.25, dropCY - dr * 0.1, 1, tipX, dropCY, dr * 1.3);
+      dropG.addColorStop(0, '#e8fcff');
+      dropG.addColorStop(0.45, danger ? '#4ea6c0' : '#40b6ce');
+      dropG.addColorStop(1, '#1a6882');
+      ctx.fillStyle = dropG;
+      ctx.fill();
+    }
+
+    // Falling droplet in flight
+    if (state.fallingDrop && state.phase === 'play') {
+      const d = state.fallingDrop;
+      const dr = d.radius * scale;
+      const dy = bottomY - d.y * scale;
+      ctx.beginPath();
+      ctx.ellipse(tipX, dy, dr * 0.88, dr * (1.1 + Math.min(0.45, d.vy * 0.16)), 0, 0, Math.PI * 2);
+      const fg = ctx.createRadialGradient(tipX - dr * 0.25, dy - dr * 0.2, 1, tipX, dy, dr * 1.2);
+      fg.addColorStop(0, '#edfdff');
+      fg.addColorStop(0.55, '#46bad2');
+      fg.addColorStop(1, '#1b6f8a');
+      ctx.fillStyle = fg;
+      ctx.fill();
+    }
+
+    // Subtle floating feedback (trough cancel / dome / gold)
+    if (state.floatingText) {
+      const ft = state.floatingText;
+      const p = ft.age / ft.dur;
+      const alpha = p < 0.2 ? p / 0.2 : Math.max(0, 1 - (p - 0.2) / 0.8);
+      const y = bottomY - scale * (1.08 + p * 0.14);
+      const label = (labels && labels[ft.key] ? labels[ft.key] : '') +
+        (ft.mult >= 2 ? ' ×' + ft.mult : '');
+      ctx.font = '600 ' + Math.round(Math.max(14, scale * 0.068)) + 'px system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillStyle = ft.key === 'floatGold'
+        ? `rgba(255, 224, 118, ${alpha})`
+        : isDome
+          ? `rgba(218, 248, 255, ${alpha})`
+          : `rgba(22, 86, 102, ${alpha})`;
+      ctx.fillText(label, cx, y);
+    }
+
+    // First-run whisper hint below base (vanishes permanently once player drops!)
+    if (state.drops === 0 && state.phase === 'play' && !state.charging && !state.fallingDrop && labels?.hint) {
+      ctx.font = '500 13px system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillStyle = isDome ? 'rgba(214, 232, 238, 0.72)' : 'rgba(54, 78, 82, 0.65)';
+      ctx.fillText(labels.hint, cx, Math.min(height - 10, tableY + 26));
+    }
+
+    ctx.restore();
+  }
+
+  return { render };
+})();
+</script>
+<script>
+'use strict';
+
 const el = id => document.getElementById(id);
-const storageKey = 'brim-drop.language';
+const langStorageKey = 'brim-drop.language';
+const statsStorageKey = 'brim-drop.stats.v1';
+const muteStorageKey = 'brim-drop.muted';
+
 const language = el('language');
 const dialog = document.querySelector('dialog');
+const canvas = el('stage');
+const ctx = canvas.getContext('2d');
+
 let choice = matchLanguage(new URLSearchParams(location.search).get('lang'));
-try { choice ||= matchLanguage(localStorage.getItem(storageKey)); } catch {}
-el('version').textContent = RELEASE;
+try { choice ||= matchLanguage(localStorage.getItem(langStorageKey)); } catch {}
+
+function safeLoadStats() {
+  try {
+    const raw = localStorage.getItem(statsStorageKey);
+    if (!raw) return { bestFill: 0, bestScore: 0, daily: {} };
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== 'object') throw Error('bad');
+    return {
+      bestFill: Number.isFinite(parsed.bestFill) ? parsed.bestFill : 0,
+      bestScore: Number.isFinite(parsed.bestScore) ? parsed.bestScore : 0,
+      daily: parsed.daily && typeof parsed.daily === 'object' ? parsed.daily : {}
+    };
+  } catch {
+    return { bestFill: 0, bestScore: 0, daily: {} };
+  }
+}
+
+function safeSaveStats() {
+  try {
+    localStorage.setItem(statsStorageKey, JSON.stringify(stats));
+  } catch {}
+}
+
+let stats = safeLoadStats();
+try {
+  if (localStorage.getItem(muteStorageKey) === '1') BrimAudio.setMuted(true);
+} catch {}
+
+el('version').textContent = RELEASE + ' · Beta';
 language.add(new Option('', 'auto'));
-for (const [code, text] of Object.entries(messages)) language.add(new Option(text.name,code));
+for (const [code, text] of Object.entries(messages)) language.add(new Option(text.name, code));
+
+function currentLang() {
+  return choice || detectLanguage(navigator.languages, navigator.language);
+}
+
+function msg() {
+  return messages[currentLang()] || messages.en;
+}
+
+// Parse optional incoming #b=... relay link cleanly
+const incomingRelay = BrimPhysics.parseRelayHash(location.hash);
+let state = incomingRelay
+  ? BrimPhysics.createBrimState({
+      mode: incomingRelay.vesselId === 'daily' ? 'daily' : 'endless',
+      vesselId: incomingRelay.vesselId,
+      dailyDate: incomingRelay.dailyDate,
+      relay: incomingRelay
+    })
+  : BrimPhysics.createBrimState({ mode: 'endless', vesselId: 'narrow' });
+
+let activeShareUrl = '';
+let resultMode = ''; // '' | 'spill' | 'share'
+let toastTimer = null;
+
+function showToast(text) {
+  const toast = el('toast');
+  toast.textContent = text;
+  toast.hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { toast.hidden = true; }, 1900);
+}
+
+function copyText(text) {
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    return navigator.clipboard.writeText(text).then(() => true).catch(() => fallbackCopy(text));
+  }
+  return Promise.resolve(fallbackCopy(text));
+}
+
+function fallbackCopy(text) {
+  try {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    const ok = document.execCommand('copy');
+    ta.remove();
+    return ok;
+  } catch {
+    return false;
+  }
+}
+
+function buildShareBaseUrl() {
+  if (location.protocol === 'file:') return 'https://peterkuo.github.io/brim-drop/';
+  return location.origin + location.pathname;
+}
+
+function makeRelayUrl() {
+  const token = BrimPhysics.encodeRelayPayload({
+    vesselId: state.vessel.id,
+    dailyDate: state.dailyDate,
+    fillPct: Math.min(99.6, state.fillPct),
+    chain: state.incomingChain + 1,
+    score: state.score
+  });
+  return buildShareBaseUrl() + '#b=' + token;
+}
+
+function syncSoundIcon() {
+  const muted = BrimAudio.isMuted();
+  el('sound').setAttribute('aria-pressed', String(muted));
+  el('soundOnIcon').hidden = muted;
+  el('soundOffIcon').hidden = !muted;
+}
+
+function syncHUD() {
+  const t = msg();
+  const isDome = state.fillPct >= BrimPhysics.BRIM_DOME_THRESHOLD;
+  document.documentElement.dataset.dome = String(isDome);
+
+  el('modeEndless').classList.toggle('active', state.mode === 'endless');
+  el('modeDaily').classList.toggle('active', state.mode === 'daily');
+  el('vesselName').textContent = state.mode === 'daily'
+    ? t.vesselDaily + ' · ' + state.dailyDate.slice(5)
+    : t[state.vessel.labelKey] || state.vessel.id;
+
+  const badge = el('relayBadge');
+  if (state.isRelay) {
+    badge.hidden = false;
+    badge.textContent = t.relayTag + ' #' + (state.incomingChain + 1);
+  } else {
+    badge.hidden = true;
+  }
+
+  el('fillReadout').textContent = state.displayFillPct.toFixed(1) + '%';
+  el('scoreReadout').textContent = state.score.toLocaleString('en-US');
+
+  const comboBadge = el('comboBadge');
+  if (state.goldReached && state.phase === 'play') {
+    comboBadge.hidden = false;
+    comboBadge.textContent = t.floatGold;
+  } else if (state.combo >= 1) {
+    comboBadge.hidden = false;
+    comboBadge.textContent = t.floatCancel + ' ×' + state.combo;
+  } else if (isDome) {
+    comboBadge.hidden = false;
+    comboBadge.textContent = t.floatDome;
+  } else {
+    comboBadge.hidden = true;
+  }
+
+  const dailyBest = stats.daily[state.dailyDate]?.bestFill || 0;
+  const bestShow = state.mode === 'daily' ? dailyBest : stats.bestFill;
+  el('bestReadout').textContent = bestShow > 0 ? t.bestLabel + ' ' + bestShow.toFixed(1) + '%' : '';
+
+  // Pass cup button logic
+  const passBtn = el('passCup');
+  const passLabel = el('passCupLabel');
+  if (state.phase === 'gameover') {
+    passBtn.disabled = true;
+    passLabel.textContent = t.spilled;
+  } else if (BrimPhysics.canPassCup(state)) {
+    passBtn.disabled = false;
+    passLabel.textContent = t.passCup;
+  } else if (state.isRelay && state.dropsSinceRelay < 1) {
+    passBtn.disabled = true;
+    passLabel.textContent = t.dropFirst;
+  } else {
+    passBtn.disabled = true;
+    passLabel.textContent = t.passAt80;
+  }
+}
+
+function updateStatsRecord() {
+  let dirty = false;
+  if (state.peakFillPct > stats.bestFill) {
+    stats.bestFill = Number(state.peakFillPct.toFixed(1));
+    dirty = true;
+  }
+  if (state.score > stats.bestScore) {
+    stats.bestScore = state.score;
+    dirty = true;
+  }
+  if (state.mode === 'daily') {
+    const prev = stats.daily[state.dailyDate] || { bestFill: 0, bestScore: 0 };
+    if (state.peakFillPct > prev.bestFill || state.score > prev.bestScore) {
+      stats.daily[state.dailyDate] = {
+        bestFill: Number(Math.max(prev.bestFill, state.peakFillPct).toFixed(1)),
+        bestScore: Math.max(prev.bestScore, state.score)
+      };
+      dirty = true;
+    }
+  }
+  if (dirty) safeSaveStats();
+}
+
+function hideResultCard() {
+  resultMode = '';
+  el('resultCard').hidden = true;
+}
+
+function openResultCard(mode) {
+  const t = msg();
+  resultMode = mode;
+  const card = el('resultCard');
+  const title = el('resultTitle');
+  const line = el('resultStats');
+  const urlRow = el('relayUrlRow');
+  const urlInput = el('relayUrlInput');
+  const contBtn = el('continueBtn');
+
+  const vesselLabel = t[state.vessel.labelKey] || state.vessel.id;
+  if (mode === 'share') {
+    activeShareUrl = makeRelayUrl();
+    title.textContent = t.relayReady + ' · #' + (state.incomingChain + 1);
+    line.textContent = vesselLabel + ' · ' + state.fillPct.toFixed(1) + '% · ' +
+      t.scoreLabel + ' ' + state.score.toLocaleString('en-US');
+    urlRow.hidden = false;
+    urlInput.value = activeShareUrl;
+    contBtn.hidden = false;
+    copyText(activeShareUrl).then(ok => {
+      if (ok) showToast(t.copied);
+    });
+  } else {
+    activeShareUrl = '';
+    const reasonKey = state.spillReason === 'volume' ? 'spillVolume'
+      : state.spillReason === 'peak' ? 'spillPeak' : 'spillRim';
+    title.textContent = t.spilled + ' — ' + (t[reasonKey] || '');
+    line.textContent = vesselLabel + ' · ' + state.peakFillPct.toFixed(1) + '% · ' +
+      t.dropsLabel + ' ' + state.drops + ' · ' +
+      t.cancelsLabel + ' ' + state.cancels + ' · ' +
+      t.scoreLabel + ' ' + state.score.toLocaleString('en-US');
+    urlRow.hidden = true;
+    contBtn.hidden = true;
+  }
+  card.hidden = false;
+}
+
+function startCup(mode, advanceVessel) {
+  BrimAudio.stopCharge();
+  BrimAudio.updateDomeTension(false, 0);
+  hideResultCard();
+  if (location.protocol !== 'file:' && location.hash.startsWith('#b=')) {
+    history.replaceState(null, '', location.pathname + location.search);
+  }
+  const nextMode = mode || state.mode;
+  let nextVesselId = state.vessel.id;
+  let carryScore = 0;
+  if (nextMode === 'endless') {
+    if (advanceVessel) {
+      const idx = (state.vesselIndex + 1) % BrimPhysics.BRIM_ORDER.length;
+      nextVesselId = BrimPhysics.BRIM_ORDER[idx];
+      carryScore = state.phase === 'play' ? state.score : 0;
+    } else if (state.vessel.id === 'daily') {
+      nextVesselId = BrimPhysics.BRIM_ORDER[0];
+    }
+  }
+  state = BrimPhysics.createBrimState({
+    mode: nextMode,
+    vesselId: nextVesselId,
+    dailyDate: BrimPhysics.brimTodayISO()
+  });
+  if (carryScore > 0) state.score = carryScore;
+  syncHUD();
+}
 
 function translate() {
-  const code = choice || detectLanguage(navigator.languages, navigator.language);
-  const t = messages[code];
+  const code = currentLang();
+  const t = messages[code] || messages.en;
   document.documentElement.lang = code;
   document.documentElement.dir = code === 'ar' ? 'rtl' : 'ltr';
   language.options[0].textContent = t.auto;
   language.value = choice || 'auto';
-  for (const id of ['language','help','close']) el(id).setAttribute('aria-label',t[id]);
-  for (const node of document.querySelectorAll('[data-text]')) node.textContent = t[node.dataset.text];
+  for (const id of ['language', 'help', 'close']) el(id).setAttribute('aria-label', t[id]);
+  el('sound').setAttribute('aria-label', t.soundToggle);
+  el('stage').setAttribute('aria-label', t.stageAria);
+  el('relayUrlInput').setAttribute('aria-label', t.relayLinkLabel);
+  for (const node of document.querySelectorAll('[data-text]')) {
+    if (t[node.dataset.text]) node.textContent = t[node.dataset.text];
+  }
+  syncHUD();
+  if (resultMode && !el('resultCard').hidden) openResultCard(resultMode);
 }
+
 language.onchange = () => {
   choice = matchLanguage(language.value);
   try {
-    if (choice) localStorage.setItem(storageKey, choice);
-    else localStorage.removeItem(storageKey);
+    if (choice) localStorage.setItem(langStorageKey, choice);
+    else localStorage.removeItem(langStorageKey);
   } catch {}
   if (location.protocol !== 'file:') {
     const url = new URL(location.href);
     url.searchParams.delete('lang');
-    history.replaceState(null,'',url);
+    history.replaceState(null, '', url);
   }
   translate();
 };
-window.addEventListener('languagechange',()=>{ if (!choice) translate(); });
-el('help').onclick = () => dialog.showModal();
-translate();
 
-// Replace this demo with the actual tool.
-let count = 0;
-const show = n => { count = n; el('value').textContent = String(n); };
-el('add').onclick = () => show(count + 1);
-el('subtract').onclick = () => show(count - 1);
-el('reset').onclick = () => show(0);
+window.addEventListener('languagechange', () => { if (!choice) translate(); });
+
+el('help').onclick = () => dialog.showModal();
+
+el('sound').onclick = () => {
+  BrimAudio.unlock();
+  const next = !BrimAudio.isMuted();
+  BrimAudio.setMuted(next);
+  try { localStorage.setItem(muteStorageKey, next ? '1' : '0'); } catch {}
+  syncSoundIcon();
+};
+
+el('modeEndless').onclick = () => {
+  BrimAudio.unlock();
+  if (state.mode !== 'endless') startCup('endless', false);
+};
+
+el('modeDaily').onclick = () => {
+  BrimAudio.unlock();
+  if (state.mode !== 'daily') startCup('daily', false);
+};
+
+el('newCup').onclick = () => {
+  BrimAudio.unlock();
+  const advance = state.mode === 'endless' && (state.drops > 0 || state.phase === 'gameover');
+  startCup(state.mode, advance);
+};
+
+el('passCup').onclick = () => {
+  if (!BrimPhysics.canPassCup(state)) return;
+  BrimAudio.unlock();
+  openResultCard('share');
+};
+
+el('copyRelayBtn').onclick = () => {
+  if (!activeShareUrl) activeShareUrl = makeRelayUrl();
+  copyText(activeShareUrl).then(ok => {
+    showToast(ok ? msg().copied : msg().copyFailed);
+  });
+};
+
+el('copyReportBtn').onclick = () => {
+  const t = msg();
+  const vesselLabel = t[state.vessel.labelKey] || state.vessel.id;
+  const shareUrl = BrimPhysics.canPassCup(state) ? makeRelayUrl() : '';
+  const report = BrimPhysics.buildEmojiReport(state, vesselLabel, shareUrl, RELEASE + ' · Beta');
+  copyText(report).then(ok => {
+    showToast(ok ? t.reportCopied : t.copyFailed);
+  });
+};
+
+el('continueBtn').onclick = () => {
+  hideResultCard();
+};
+
+el('retryBtn').onclick = () => {
+  BrimAudio.unlock();
+  startCup(state.mode, state.mode === 'endless' && state.peakFillPct >= 95);
+};
+
+// Pointer & keyboard hold-to-charge controls
+function beginHold() {
+  if (dialog.open || resultMode === 'share' || state.phase !== 'play') return;
+  BrimAudio.unlock();
+  if (BrimPhysics.startDropCharge(state)) {
+    BrimAudio.startCharge();
+  }
+}
+
+function endHold() {
+  if (!state.charging) return;
+  BrimAudio.stopCharge();
+  BrimPhysics.releaseDropCharge(state);
+}
+
+canvas.addEventListener('pointerdown', e => {
+  if (e.button !== 0 && e.pointerType === 'mouse') return;
+  e.preventDefault();
+  canvas.setPointerCapture?.(e.pointerId);
+  beginHold();
+});
+window.addEventListener('pointerup', endHold);
+window.addEventListener('pointercancel', () => {
+  BrimAudio.stopCharge();
+  BrimPhysics.cancelDropCharge(state);
+});
+
+canvas.addEventListener('keydown', e => {
+  if (e.repeat || (e.key !== ' ' && e.key !== 'Enter')) return;
+  e.preventDefault();
+  beginHold();
+});
+canvas.addEventListener('keyup', e => {
+  if (e.key !== ' ' && e.key !== 'Enter') return;
+  e.preventDefault();
+  endHold();
+});
+
+// Used by site.js before reloading an installed app update
+function brimCanUpdate() {
+  return !state.charging && !state.fallingDrop && (state.drops === 0 || state.phase === 'gameover');
+}
+
+// Responsive DPR canvas sizing
+let viewW = 360;
+let viewH = 360;
+function resizeStage() {
+  const rect = canvas.getBoundingClientRect();
+  if (rect.width <= 0 || rect.height <= 0) return;
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  viewW = rect.width;
+  viewH = rect.height;
+  const pw = Math.round(rect.width * dpr);
+  const ph = Math.round(rect.height * dpr);
+  if (canvas.width !== pw || canvas.height !== ph) {
+    canvas.width = pw;
+    canvas.height = ph;
+  }
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+window.addEventListener('resize', resizeStage);
+if (typeof ResizeObserver !== 'undefined') {
+  new ResizeObserver(resizeStage).observe(canvas);
+}
+
+function handlePhysicsEvent(evt) {
+  if (evt.type === 'heartbeat') {
+    BrimAudio.playHeartbeat(evt.intensity);
+    return;
+  }
+  if (evt.type === 'impact') {
+    if (evt.outcome === 'spill') {
+      BrimAudio.playSpill();
+      updateStatsRecord();
+      syncHUD();
+      openResultCard('spill');
+      return;
+    }
+    const isDome = evt.fillPct >= BrimPhysics.BRIM_DOME_THRESHOLD;
+    BrimAudio.playDrop(evt.fillPct, state.vessel.neckResonance, evt.dropCharge ?? state.charge, isDome);
+    if (evt.outcome === 'cancel') {
+      BrimAudio.playCancelChime(evt.combo || 1);
+    } else if (evt.hitGold) {
+      BrimAudio.playGoldenChord();
+    }
+    updateStatsRecord();
+    syncHUD();
+  }
+}
+
+let lastFrame = performance.now();
+function loop(now) {
+  const dt = Math.min(0.05, Math.max(0, (now - lastFrame) / 1000));
+  lastFrame = now;
+
+  BrimPhysics.stepBrim(state, dt, handlePhysicsEvent);
+
+  if (state.charging) {
+    BrimAudio.updateCharge(state.charge, state.fillPct);
+  }
+  const inDome = state.phase === 'play' && state.fillPct >= BrimPhysics.BRIM_DOME_THRESHOLD;
+  const domeIntensity = inDome
+    ? Math.min(1, (state.fillPct - BrimPhysics.BRIM_DOME_THRESHOLD) /
+        (BrimPhysics.BRIM_GOLD_TARGET - BrimPhysics.BRIM_DOME_THRESHOLD))
+    : 0;
+  BrimAudio.updateDomeTension(inDome, domeIntensity);
+
+  // Keep live tabular percentage updating smoothly
+  el('fillReadout').textContent = state.displayFillPct.toFixed(1) + '%';
+
+  const t = msg();
+  BrimRenderer.render(ctx, viewW, viewH, state, {
+    floatCancel: t.floatCancel,
+    floatDome: t.floatDome,
+    floatGold: t.floatGold,
+    hint: state.isRelay ? t.relayHint : t.holdHint
+  });
+
+  requestAnimationFrame(loop);
+}
+
+syncSoundIcon();
+translate();
+resizeStage();
+requestAnimationFrame(loop);
 </script>
 </body>
 </html>

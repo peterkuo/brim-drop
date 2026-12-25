@@ -22,4 +22,7 @@
 
 ## 本專案特有需求
 
-由接手 AI 依需求填入。
+- 產品名稱：《極限張力 BRIM》（`brim-drop`），介面標示 `v001 · Beta` 與純文字不可點擊 `by TaiOne`。
+- 核心機制：多款玻璃容器（窄口瓶、寬酒杯、傾斜試管、燒杯 + 每日異形杯）、1D 彈簧液面波浪、波谷消浪與 95%–99.8% 彩虹折射穹頂、純 WebAudio 亥姆霍茲共振水聲、`#b=...` URL 接力鏈與 Emoji 戰報。
+- `sw.js` 快取清單須涵蓋 `./physics.js`、`./audio.js`、`./renderer.js`。
+- 本機 `gh` token 無 `workflow` scope，已依指示移除 `.github/workflows/verify.yml`，維持本機 `verify.mjs` 驗證。

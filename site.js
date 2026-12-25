@@ -2,7 +2,7 @@
 
 // Adapt this guard when replacing the counter. Preserve any work in progress.
 function canApplyUpdate() {
-  return count === 0;
+  return typeof brimCanUpdate === 'function' ? brimCanUpdate() : count === 0;
 }
 
 const installedMode = navigator.standalone === true ||

@@ -1,41 +1,40 @@
 # brim-drop 接手紀錄
 
-## 施工前查核與適用條件
+## 目標與使用情境
 
-- 記錄查核日期、規範摘要、上次差異、適用要求及驗收證據。確認主要裝置、必要硬體、公開範圍、行動輸入、高頻手持、實物參考、Siri、多份安裝及啟動設定。
-- 逐項區分不適用、核准特例、暫緩、未驗收。記錄要求編號、原因、核准依據、限制、替代驗收與重新檢討時機。
+- 產品：**《極限張力 BRIM》**（`brim-drop`），目前預覽版號：`v001 · Beta`。
+- 核心定位：極簡透明容器表面張力物理遊戲，支援全裝置（偏手機單手直握與桌面瀏覽器）。零外部 CDN、零外部圖片／音檔、支援單檔離線 `offline.html` 與 PWA。
 
-## 預覽編號
+## 檔案分工與資料保存
 
-使用 node tools/prepare-preview.mjs 預先編號並重建離線檔，記錄正式版與本輪預覽號。反覆預覽、提交、重試及發布均沿用本輪號碼。
+- `index.html`：單頁主架構（頁首含 `v001 · Beta`、不可點擊純文字 `by TaiOne`、靜音鍵、18 語系切換與 `?` 說明）。
+- `style.css`：極簡日系透明實驗器皿風格，≥95% 自動轉入深色折射聚焦背景，保留安全區 `--top-gap` 與 `touch-action: none`。
+- `physics.js`：純確定性物理核心（可於 Node.js 獨立測試）：4 種器皿輪換 + 每日日期種子異形杯、體積查表積分、25 節點 1D 彈簧液面波浪模擬、波峰溢濺與波谷消浪、95%–99.8% 表面張力穹頂、指數計分、`#b=...` URL 接力編解碼與 Emoji 戰報。
+- `audio.js`：純 WebAudio 亥姆霍茲共振水聲、氣泡 Minnaert 音高滑移、波谷消浪琉璃叮響、95%+ 深水心跳與玻璃張力微鳴。首次互動後啟動，附靜音開關。
+- `renderer.js`：DPR 自適應 Canvas 2D 渲染（透明玻璃壁、傾斜試管水平液面裁切、水下焦散、彩虹色散穹頂邊緣、滴管與懸垂水珠、飛濺水滴）。
+- `app.js`：控制器、指標與鍵盤操作、`localStorage` 容錯存取、分享與複製回饋、18 語系切換與 `brimCanUpdate()` 更新守衛。
+- `locales.js`：保留完整 18 語系結構並補齊 65 組遊戲詞彙（主遊戲支援 `zh-TW` / `en` 完整體驗與全部 18 語系標籤）。
+- `tools/icons.mjs` + `icons/app-{180,192,512}.png`：原創程式生成 2×2 超採樣反鋸齒玻璃穹頂 PNG 圖示。
+- `tools/directory-names.json`：已填妥 18 語系公開目錄名稱。
+- `site.js` / `sw.js` / `download.js` / `versions.js` / `offline.html`：沿用 `webapp-kit` 規範，保留 `/brim-drop/` GoatCounter 路徑隔離與手動更新架構。
 
-## 歷史版本
+## 儲存鍵與隱私
 
-- 「？」→「歷史版本」按需讀取 history/index.json。先列最近三個較舊版本，可展開全部。開啟另分頁並只傳語言，下載相同的固定 HTML。各版本儲存鍵分開，不替換目前頁面或安裝版本，不快取整套歷史檔。
-- 發布前確認前次遠端提交對應成功發布的版本。tools/publish.mjs 在確認預覽號後以 tools/history.mjs 擷取該提交的 offline.html、版號與原始授權。首版空清單，往後只補缺版。回補前逐版核對推送或部署紀錄、授權及儲存方式。重大風險版列入 tools/blocked-versions.json，移除索引項目和對應檔案並驗證。
+- `brim-drop.language`：語系偏好。
+- `brim-drop.muted`：靜音開關狀態。
+- `brim-drop.stats.v1`：本機最佳水位、最佳分數與每日成績。
+- URL `#b=...` 僅包含杯型、水位（十分位整數）、接力次數、累計分數與每日日期，無個資與追蹤碼；`site.js` GoatCounter 已隔離所有 fragment 與 query。
 
-## 正式站瀏覽統計
+## 驗證、建置與預覽指令
 
-- 使用 taione 的 GoatCounter，限定正式站 /brim-drop/ 及其 index.html。線上頂層頁面可見時只計一次，僅傳固定路徑、固定標題及隨機防快取值。不載入第三方統計腳本。此設定取代先前統計相關紀錄，搜尋驗證維持原狀。
-- 執行 node --test tools/verify.mjs 檢查私人參數隔離及離線、預覽、其他路徑不計數。發布時另核對正式請求，後台收件須獨立確認。
+```sh
+node tools/prepare-preview.mjs
+node --test tools/verify.mjs
+node tools/preview.mjs
+```
 
-## 共用測試清單
+## 狀態與待辦
 
-依 webapp-kit 的 publishing.md 把 brim-drop 登記到所有 App 共用的 webApps.html。測試及發布後刷新該列，確認 Local 和 GitHub Pages 連結及版本。此處記錄是否已同步，私人網路位址只留在本機。
-
-## GitHub 公開目錄與頂端驗收
-
-- 填妥並核對 tools/directory-names.json 的 18 語系當地名稱，繁簡中文均須含中文。記錄各語系顯示與搜尋驗收。發布後記錄自動登錄結果、正式連結、目錄版號與 README 來源連結。只登錄公開網站，清單本身不自列。
-- 記錄重要控制項相對安全區的額外間距、手機和平板直橫向瀏覽器與主畫面頂端清晰度。分開記錄模擬與實機結果。
-
-## 專案狀態
-
-- 依 design.md 記錄螢幕鍵盤遮擋與捲動的實機結果、模擬結果及待測項目。以電腦和實體鍵盤為主時，記錄另行確認的行動輸入範圍。
-
-- 擬真工具記錄參考來源、機型與使用場景，分開記錄實物行為、經確認的數位延伸、調整原因及待討論事項。
-
-- 初始狀態為本機計數器示範。接下來實作真正的產品、各語系、正式圖示、功能測試與公開說明。
-- 執行指令見 README.md。主畫面圖示由 tools/icons.mjs 首次產生，後續切勿覆蓋自訂圖示。offline.html 由建置工具產生，須與來源一起提交。
-- GitHub 擁有者、可見性、Pages 網址、英文 About、SEO、網站地圖、GoatCounter、Google 驗證均待該產品確認。不要沿用其他網站的帳號、憑證或驗證碼。
-- 記錄使用者決策、共用規則變更、已執行的自動測試、模擬、實機驗證與待辦。依已確認的裝置與功能範圍驗收 iOS、iPadOS、Android、桌面、主畫面啟動、單檔下載及斷網重開。
-- 分別記錄瀏覽器每次開啟自動查版、獨立安裝版問號手動更新、快取隔離、單檔不更新、離線、失敗回復和各語系說明的驗收結果。不可在使用中強制重載。
+- 本機已移除 `.github/workflows/verify.yml`（避免本機 gh token 缺 `workflow` scope 擋 push）。
+- 未修改 `webApps` 公開目錄（依排程交由主協調對話統一更新）。
+- 實機待測：iOS Safari / Android Chrome 主畫面安全區、WebAudio 音量手感、長時間連續觸控與 `#b=` 社群 App 內建瀏覽器開啟體驗。

@@ -1,12 +1,12 @@
 {
-  "name": "brim-drop",
-  "short_name": "brim-drop",
+  "name": "BRIM",
+  "short_name": "BRIM",
   "lang": "en",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#f5f3ec",
-  "theme_color": "#f5f3ec",
+  "background_color": "#eef2f1",
+  "theme_color": "#eef2f1",
   "icons": [
     {
       "src": "./icons/app-192.png",

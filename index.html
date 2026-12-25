@@ -4,12 +4,12 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="author" content="TaiOne">
-  <meta name="theme-color" content="#f5f3ec">
-  <meta name="description" content="brim-drop — a simple offline counter for phones, tablets and desktops.">
+  <meta name="theme-color" content="#eef2f1">
+  <meta name="description" content="BRIM — Hold to drop water, cancel waves in the trough, push surface tension to 99.8%, and pass the brim cup URL to friends.">
   <meta property="og:type" content="website">
-  <meta property="og:title" content="brim-drop">
-  <meta property="og:description" content="brim-drop — a simple offline counter for phones, tablets and desktops.">
-  <title>brim-drop</title>
+  <meta property="og:title" content="BRIM">
+  <meta property="og:description" content="BRIM — Hold to drop water, cancel waves in the trough, push surface tension to 99.8%, and pass the brim cup URL to friends.">
+  <title>BRIM</title>
   <!-- web:head -->
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" href="./icons/app-192.png">
@@ -17,6 +17,9 @@
   <link rel="stylesheet" href="./style.css">
   <script defer src="./version.js"></script>
   <script defer src="./locales.js"></script>
+  <script defer src="./physics.js"></script>
+  <script defer src="./audio.js"></script>
+  <script defer src="./renderer.js"></script>
   <script defer src="./app.js"></script>
   <script defer src="./site.js"></script>
   <script defer src="./download.js"></script>
@@ -26,23 +29,104 @@
 <body>
   <main>
     <header>
-      <strong dir="ltr">brim-drop</strong>
-      <small id="version" dir="ltr"></small>
-      <select id="language" aria-label="Language"></select>
-      <button id="help" aria-label="Help" aria-haspopup="dialog">?</button>
+      <div class="brand">
+        <strong dir="ltr">BRIM</strong>
+        <small id="version" dir="ltr">v001 · Beta</small>
+        <span class="byline" dir="ltr">by TaiOne</span>
+      </div>
+      <div class="header-tools">
+        <button id="sound" type="button" class="icon-btn" aria-label="Sound" aria-pressed="false">
+          <svg id="soundOnIcon" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M11 5L6 9H3v6h3l5 4V5z"></path>
+            <path d="M15.5 8.5a5 5 0 0 1 0 7"></path>
+            <path d="M18.8 5.5a9.5 9.5 0 0 1 0 13"></path>
+          </svg>
+          <svg id="soundOffIcon" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" hidden>
+            <path d="M11 5L6 9H3v6h3l5 4V5z"></path>
+            <path d="M22 9l-6 6"></path>
+            <path d="M16 9l6 6"></path>
+          </svg>
+        </button>
+        <select id="language" aria-label="Language"></select>
+        <button id="help" type="button" class="icon-btn" aria-label="Help" aria-haspopup="dialog">?</button>
+      </div>
     </header>
-    <output id="value" dir="ltr">0</output>
-    <section dir="ltr">
-      <button id="subtract" aria-label="−1">−</button>
-      <button id="add" aria-label="+1">+</button>
-    </section>
-    <button id="reset" data-text="clear">Clear</button>
+
+    <div class="hud">
+      <div class="mode-row">
+        <div class="segmented" role="group" aria-label="Mode">
+          <button id="modeEndless" type="button" class="seg-btn active" data-text="modeEndless">Endless</button>
+          <button id="modeDaily" type="button" class="seg-btn" data-text="modeDaily">Daily</button>
+        </div>
+        <div class="vessel-meta">
+          <span id="vesselName">Narrow Flask</span>
+          <span id="relayBadge" class="badge relay-badge" hidden></span>
+        </div>
+      </div>
+      <div class="readout-row">
+        <div class="metric">
+          <span class="metric-label" data-text="fillLabel">Fill</span>
+          <output id="fillReadout" dir="ltr">46.0%</output>
+        </div>
+        <div class="metric metric-right">
+          <span class="metric-label" data-text="scoreLabel">Score</span>
+          <output id="scoreReadout" dir="ltr">0</output>
+        </div>
+      </div>
+      <div class="sub-status">
+        <span id="comboBadge" class="combo-pill" hidden></span>
+        <span id="bestReadout" class="best-meta" dir="ltr"></span>
+      </div>
+    </div>
+
+    <div class="stage-wrap">
+      <canvas id="stage" tabindex="0" aria-label="BRIM glass vessel"></canvas>
+      <section id="resultCard" class="result-card" aria-live="polite" hidden>
+        <div class="result-head">
+          <h3 id="resultTitle"></h3>
+          <p id="resultStats"></p>
+        </div>
+        <div id="relayUrlRow" class="relay-url-row" hidden>
+          <input id="relayUrlInput" type="text" readonly aria-label="Relay link" dir="ltr">
+          <button id="copyRelayBtn" type="button" class="btn-secondary" data-text="copyLink">Copy link</button>
+        </div>
+        <div class="result-actions">
+          <button id="copyReportBtn" type="button" class="btn-secondary" data-text="copyReport">Copy report</button>
+          <button id="continueBtn" type="button" class="btn-secondary" data-text="keepDropping" hidden>Keep dropping</button>
+          <button id="retryBtn" type="button" class="btn-primary" data-text="newCup">New cup</button>
+        </div>
+      </section>
+    </div>
+
+    <div class="action-bar">
+      <button id="newCup" type="button" class="btn-secondary">
+        <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3 12a9 9 0 1 0 3-6.7L3 8"></path>
+          <path d="M3 3v5h5"></path>
+        </svg>
+        <span data-text="newCup">New cup</span>
+      </button>
+      <button id="passCup" type="button" class="btn-primary" disabled>
+        <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="18" cy="5" r="3"></circle>
+          <circle cx="6" cy="12" r="3"></circle>
+          <circle cx="18" cy="19" r="3"></circle>
+          <path d="M8.6 13.5l6.8 4"></path>
+          <path d="M15.4 6.5l-6.8 4"></path>
+        </svg>
+        <span id="passCupLabel" data-text="passCup">Pass at 80%</span>
+      </button>
+    </div>
   </main>
+
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
   <dialog aria-labelledby="guide">
     <form method="dialog">
       <h2 id="guide" data-text="help">Help</h2>
       <button id="close" aria-label="Close">×</button>
     </form>
+    <p data-text="gameRules"></p>
     <!-- web:install -->
     <button id="update" type="button" data-text="checkUpdate" hidden>Check for updates and install</button>
     <p data-text="browserUpdates"></p>

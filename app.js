@@ -1,45 +1,491 @@
 'use strict';
 
 const el = id => document.getElementById(id);
-const storageKey = 'brim-drop.language';
+const langStorageKey = 'brim-drop.language';
+const statsStorageKey = 'brim-drop.stats.v1';
+const muteStorageKey = 'brim-drop.muted';
+
 const language = el('language');
 const dialog = document.querySelector('dialog');
+const canvas = el('stage');
+const ctx = canvas.getContext('2d');
+
 let choice = matchLanguage(new URLSearchParams(location.search).get('lang'));
-try { choice ||= matchLanguage(localStorage.getItem(storageKey)); } catch {}
-el('version').textContent = RELEASE;
+try { choice ||= matchLanguage(localStorage.getItem(langStorageKey)); } catch {}
+
+function safeLoadStats() {
+  try {
+    const raw = localStorage.getItem(statsStorageKey);
+    if (!raw) return { bestFill: 0, bestScore: 0, daily: {} };
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== 'object') throw Error('bad');
+    return {
+      bestFill: Number.isFinite(parsed.bestFill) ? parsed.bestFill : 0,
+      bestScore: Number.isFinite(parsed.bestScore) ? parsed.bestScore : 0,
+      daily: parsed.daily && typeof parsed.daily === 'object' ? parsed.daily : {}
+    };
+  } catch {
+    return { bestFill: 0, bestScore: 0, daily: {} };
+  }
+}
+
+function safeSaveStats() {
+  try {
+    localStorage.setItem(statsStorageKey, JSON.stringify(stats));
+  } catch {}
+}
+
+let stats = safeLoadStats();
+try {
+  if (localStorage.getItem(muteStorageKey) === '1') BrimAudio.setMuted(true);
+} catch {}
+
+el('version').textContent = RELEASE + ' · Beta';
 language.add(new Option('', 'auto'));
-for (const [code, text] of Object.entries(messages)) language.add(new Option(text.name,code));
+for (const [code, text] of Object.entries(messages)) language.add(new Option(text.name, code));
+
+function currentLang() {
+  return choice || detectLanguage(navigator.languages, navigator.language);
+}
+
+function msg() {
+  return messages[currentLang()] || messages.en;
+}
+
+// Parse optional incoming #b=... relay link cleanly
+const incomingRelay = BrimPhysics.parseRelayHash(location.hash);
+let state = incomingRelay
+  ? BrimPhysics.createBrimState({
+      mode: incomingRelay.vesselId === 'daily' ? 'daily' : 'endless',
+      vesselId: incomingRelay.vesselId,
+      dailyDate: incomingRelay.dailyDate,
+      relay: incomingRelay
+    })
+  : BrimPhysics.createBrimState({ mode: 'endless', vesselId: 'narrow' });
+
+let activeShareUrl = '';
+let resultMode = ''; // '' | 'spill' | 'share'
+let toastTimer = null;
+
+function showToast(text) {
+  const toast = el('toast');
+  toast.textContent = text;
+  toast.hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { toast.hidden = true; }, 1900);
+}
+
+function copyText(text) {
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    return navigator.clipboard.writeText(text).then(() => true).catch(() => fallbackCopy(text));
+  }
+  return Promise.resolve(fallbackCopy(text));
+}
+
+function fallbackCopy(text) {
+  try {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    const ok = document.execCommand('copy');
+    ta.remove();
+    return ok;
+  } catch {
+    return false;
+  }
+}
+
+function buildShareBaseUrl() {
+  if (location.protocol === 'file:') return 'https://peterkuo.github.io/brim-drop/';
+  return location.origin + location.pathname;
+}
+
+function makeRelayUrl() {
+  const token = BrimPhysics.encodeRelayPayload({
+    vesselId: state.vessel.id,
+    dailyDate: state.dailyDate,
+    fillPct: Math.min(99.6, state.fillPct),
+    chain: state.incomingChain + 1,
+    score: state.score
+  });
+  return buildShareBaseUrl() + '#b=' + token;
+}
+
+function syncSoundIcon() {
+  const muted = BrimAudio.isMuted();
+  el('sound').setAttribute('aria-pressed', String(muted));
+  el('soundOnIcon').hidden = muted;
+  el('soundOffIcon').hidden = !muted;
+}
+
+function syncHUD() {
+  const t = msg();
+  const isDome = state.fillPct >= BrimPhysics.BRIM_DOME_THRESHOLD;
+  document.documentElement.dataset.dome = String(isDome);
+
+  el('modeEndless').classList.toggle('active', state.mode === 'endless');
+  el('modeDaily').classList.toggle('active', state.mode === 'daily');
+  el('vesselName').textContent = state.mode === 'daily'
+    ? t.vesselDaily + ' · ' + state.dailyDate.slice(5)
+    : t[state.vessel.labelKey] || state.vessel.id;
+
+  const badge = el('relayBadge');
+  if (state.isRelay) {
+    badge.hidden = false;
+    badge.textContent = t.relayTag + ' #' + (state.incomingChain + 1);
+  } else {
+    badge.hidden = true;
+  }
+
+  el('fillReadout').textContent = state.displayFillPct.toFixed(1) + '%';
+  el('scoreReadout').textContent = state.score.toLocaleString('en-US');
+
+  const comboBadge = el('comboBadge');
+  if (state.goldReached && state.phase === 'play') {
+    comboBadge.hidden = false;
+    comboBadge.textContent = t.floatGold;
+  } else if (state.combo >= 1) {
+    comboBadge.hidden = false;
+    comboBadge.textContent = t.floatCancel + ' ×' + state.combo;
+  } else if (isDome) {
+    comboBadge.hidden = false;
+    comboBadge.textContent = t.floatDome;
+  } else {
+    comboBadge.hidden = true;
+  }
+
+  const dailyBest = stats.daily[state.dailyDate]?.bestFill || 0;
+  const bestShow = state.mode === 'daily' ? dailyBest : stats.bestFill;
+  el('bestReadout').textContent = bestShow > 0 ? t.bestLabel + ' ' + bestShow.toFixed(1) + '%' : '';
+
+  // Pass cup button logic
+  const passBtn = el('passCup');
+  const passLabel = el('passCupLabel');
+  if (state.phase === 'gameover') {
+    passBtn.disabled = true;
+    passLabel.textContent = t.spilled;
+  } else if (BrimPhysics.canPassCup(state)) {
+    passBtn.disabled = false;
+    passLabel.textContent = t.passCup;
+  } else if (state.isRelay && state.dropsSinceRelay < 1) {
+    passBtn.disabled = true;
+    passLabel.textContent = t.dropFirst;
+  } else {
+    passBtn.disabled = true;
+    passLabel.textContent = t.passAt80;
+  }
+}
+
+function updateStatsRecord() {
+  let dirty = false;
+  if (state.peakFillPct > stats.bestFill) {
+    stats.bestFill = Number(state.peakFillPct.toFixed(1));
+    dirty = true;
+  }
+  if (state.score > stats.bestScore) {
+    stats.bestScore = state.score;
+    dirty = true;
+  }
+  if (state.mode === 'daily') {
+    const prev = stats.daily[state.dailyDate] || { bestFill: 0, bestScore: 0 };
+    if (state.peakFillPct > prev.bestFill || state.score > prev.bestScore) {
+      stats.daily[state.dailyDate] = {
+        bestFill: Number(Math.max(prev.bestFill, state.peakFillPct).toFixed(1)),
+        bestScore: Math.max(prev.bestScore, state.score)
+      };
+      dirty = true;
+    }
+  }
+  if (dirty) safeSaveStats();
+}
+
+function hideResultCard() {
+  resultMode = '';
+  el('resultCard').hidden = true;
+}
+
+function openResultCard(mode) {
+  const t = msg();
+  resultMode = mode;
+  const card = el('resultCard');
+  const title = el('resultTitle');
+  const line = el('resultStats');
+  const urlRow = el('relayUrlRow');
+  const urlInput = el('relayUrlInput');
+  const contBtn = el('continueBtn');
+
+  const vesselLabel = t[state.vessel.labelKey] || state.vessel.id;
+  if (mode === 'share') {
+    activeShareUrl = makeRelayUrl();
+    title.textContent = t.relayReady + ' · #' + (state.incomingChain + 1);
+    line.textContent = vesselLabel + ' · ' + state.fillPct.toFixed(1) + '% · ' +
+      t.scoreLabel + ' ' + state.score.toLocaleString('en-US');
+    urlRow.hidden = false;
+    urlInput.value = activeShareUrl;
+    contBtn.hidden = false;
+    copyText(activeShareUrl).then(ok => {
+      if (ok) showToast(t.copied);
+    });
+  } else {
+    activeShareUrl = '';
+    const reasonKey = state.spillReason === 'volume' ? 'spillVolume'
+      : state.spillReason === 'peak' ? 'spillPeak' : 'spillRim';
+    title.textContent = t.spilled + ' — ' + (t[reasonKey] || '');
+    line.textContent = vesselLabel + ' · ' + state.peakFillPct.toFixed(1) + '% · ' +
+      t.dropsLabel + ' ' + state.drops + ' · ' +
+      t.cancelsLabel + ' ' + state.cancels + ' · ' +
+      t.scoreLabel + ' ' + state.score.toLocaleString('en-US');
+    urlRow.hidden = true;
+    contBtn.hidden = true;
+  }
+  card.hidden = false;
+}
+
+function startCup(mode, advanceVessel) {
+  BrimAudio.stopCharge();
+  BrimAudio.updateDomeTension(false, 0);
+  hideResultCard();
+  if (location.protocol !== 'file:' && location.hash.startsWith('#b=')) {
+    history.replaceState(null, '', location.pathname + location.search);
+  }
+  const nextMode = mode || state.mode;
+  let nextVesselId = state.vessel.id;
+  let carryScore = 0;
+  if (nextMode === 'endless') {
+    if (advanceVessel) {
+      const idx = (state.vesselIndex + 1) % BrimPhysics.BRIM_ORDER.length;
+      nextVesselId = BrimPhysics.BRIM_ORDER[idx];
+      carryScore = state.phase === 'play' ? state.score : 0;
+    } else if (state.vessel.id === 'daily') {
+      nextVesselId = BrimPhysics.BRIM_ORDER[0];
+    }
+  }
+  state = BrimPhysics.createBrimState({
+    mode: nextMode,
+    vesselId: nextVesselId,
+    dailyDate: BrimPhysics.brimTodayISO()
+  });
+  if (carryScore > 0) state.score = carryScore;
+  syncHUD();
+}
 
 function translate() {
-  const code = choice || detectLanguage(navigator.languages, navigator.language);
-  const t = messages[code];
+  const code = currentLang();
+  const t = messages[code] || messages.en;
   document.documentElement.lang = code;
   document.documentElement.dir = code === 'ar' ? 'rtl' : 'ltr';
   language.options[0].textContent = t.auto;
   language.value = choice || 'auto';
-  for (const id of ['language','help','close']) el(id).setAttribute('aria-label',t[id]);
-  for (const node of document.querySelectorAll('[data-text]')) node.textContent = t[node.dataset.text];
+  for (const id of ['language', 'help', 'close']) el(id).setAttribute('aria-label', t[id]);
+  el('sound').setAttribute('aria-label', t.soundToggle);
+  el('stage').setAttribute('aria-label', t.stageAria);
+  el('relayUrlInput').setAttribute('aria-label', t.relayLinkLabel);
+  for (const node of document.querySelectorAll('[data-text]')) {
+    if (t[node.dataset.text]) node.textContent = t[node.dataset.text];
+  }
+  syncHUD();
+  if (resultMode && !el('resultCard').hidden) openResultCard(resultMode);
 }
+
 language.onchange = () => {
   choice = matchLanguage(language.value);
   try {
-    if (choice) localStorage.setItem(storageKey, choice);
-    else localStorage.removeItem(storageKey);
+    if (choice) localStorage.setItem(langStorageKey, choice);
+    else localStorage.removeItem(langStorageKey);
   } catch {}
   if (location.protocol !== 'file:') {
     const url = new URL(location.href);
     url.searchParams.delete('lang');
-    history.replaceState(null,'',url);
+    history.replaceState(null, '', url);
   }
   translate();
 };
-window.addEventListener('languagechange',()=>{ if (!choice) translate(); });
-el('help').onclick = () => dialog.showModal();
-translate();
 
-// Replace this demo with the actual tool.
-let count = 0;
-const show = n => { count = n; el('value').textContent = String(n); };
-el('add').onclick = () => show(count + 1);
-el('subtract').onclick = () => show(count - 1);
-el('reset').onclick = () => show(0);
+window.addEventListener('languagechange', () => { if (!choice) translate(); });
+
+el('help').onclick = () => dialog.showModal();
+
+el('sound').onclick = () => {
+  BrimAudio.unlock();
+  const next = !BrimAudio.isMuted();
+  BrimAudio.setMuted(next);
+  try { localStorage.setItem(muteStorageKey, next ? '1' : '0'); } catch {}
+  syncSoundIcon();
+};
+
+el('modeEndless').onclick = () => {
+  BrimAudio.unlock();
+  if (state.mode !== 'endless') startCup('endless', false);
+};
+
+el('modeDaily').onclick = () => {
+  BrimAudio.unlock();
+  if (state.mode !== 'daily') startCup('daily', false);
+};
+
+el('newCup').onclick = () => {
+  BrimAudio.unlock();
+  const advance = state.mode === 'endless' && (state.drops > 0 || state.phase === 'gameover');
+  startCup(state.mode, advance);
+};
+
+el('passCup').onclick = () => {
+  if (!BrimPhysics.canPassCup(state)) return;
+  BrimAudio.unlock();
+  openResultCard('share');
+};
+
+el('copyRelayBtn').onclick = () => {
+  if (!activeShareUrl) activeShareUrl = makeRelayUrl();
+  copyText(activeShareUrl).then(ok => {
+    showToast(ok ? msg().copied : msg().copyFailed);
+  });
+};
+
+el('copyReportBtn').onclick = () => {
+  const t = msg();
+  const vesselLabel = t[state.vessel.labelKey] || state.vessel.id;
+  const shareUrl = BrimPhysics.canPassCup(state) ? makeRelayUrl() : '';
+  const report = BrimPhysics.buildEmojiReport(state, vesselLabel, shareUrl, RELEASE + ' · Beta');
+  copyText(report).then(ok => {
+    showToast(ok ? t.reportCopied : t.copyFailed);
+  });
+};
+
+el('continueBtn').onclick = () => {
+  hideResultCard();
+};
+
+el('retryBtn').onclick = () => {
+  BrimAudio.unlock();
+  startCup(state.mode, state.mode === 'endless' && state.peakFillPct >= 95);
+};
+
+// Pointer & keyboard hold-to-charge controls
+function beginHold() {
+  if (dialog.open || resultMode === 'share' || state.phase !== 'play') return;
+  BrimAudio.unlock();
+  if (BrimPhysics.startDropCharge(state)) {
+    BrimAudio.startCharge();
+  }
+}
+
+function endHold() {
+  if (!state.charging) return;
+  BrimAudio.stopCharge();
+  BrimPhysics.releaseDropCharge(state);
+}
+
+canvas.addEventListener('pointerdown', e => {
+  if (e.button !== 0 && e.pointerType === 'mouse') return;
+  e.preventDefault();
+  canvas.setPointerCapture?.(e.pointerId);
+  beginHold();
+});
+window.addEventListener('pointerup', endHold);
+window.addEventListener('pointercancel', () => {
+  BrimAudio.stopCharge();
+  BrimPhysics.cancelDropCharge(state);
+});
+
+canvas.addEventListener('keydown', e => {
+  if (e.repeat || (e.key !== ' ' && e.key !== 'Enter')) return;
+  e.preventDefault();
+  beginHold();
+});
+canvas.addEventListener('keyup', e => {
+  if (e.key !== ' ' && e.key !== 'Enter') return;
+  e.preventDefault();
+  endHold();
+});
+
+// Used by site.js before reloading an installed app update
+function brimCanUpdate() {
+  return !state.charging && !state.fallingDrop && (state.drops === 0 || state.phase === 'gameover');
+}
+
+// Responsive DPR canvas sizing
+let viewW = 360;
+let viewH = 360;
+function resizeStage() {
+  const rect = canvas.getBoundingClientRect();
+  if (rect.width <= 0 || rect.height <= 0) return;
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  viewW = rect.width;
+  viewH = rect.height;
+  const pw = Math.round(rect.width * dpr);
+  const ph = Math.round(rect.height * dpr);
+  if (canvas.width !== pw || canvas.height !== ph) {
+    canvas.width = pw;
+    canvas.height = ph;
+  }
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+window.addEventListener('resize', resizeStage);
+if (typeof ResizeObserver !== 'undefined') {
+  new ResizeObserver(resizeStage).observe(canvas);
+}
+
+function handlePhysicsEvent(evt) {
+  if (evt.type === 'heartbeat') {
+    BrimAudio.playHeartbeat(evt.intensity);
+    return;
+  }
+  if (evt.type === 'impact') {
+    if (evt.outcome === 'spill') {
+      BrimAudio.playSpill();
+      updateStatsRecord();
+      syncHUD();
+      openResultCard('spill');
+      return;
+    }
+    const isDome = evt.fillPct >= BrimPhysics.BRIM_DOME_THRESHOLD;
+    BrimAudio.playDrop(evt.fillPct, state.vessel.neckResonance, evt.dropCharge ?? state.charge, isDome);
+    if (evt.outcome === 'cancel') {
+      BrimAudio.playCancelChime(evt.combo || 1);
+    } else if (evt.hitGold) {
+      BrimAudio.playGoldenChord();
+    }
+    updateStatsRecord();
+    syncHUD();
+  }
+}
+
+let lastFrame = performance.now();
+function loop(now) {
+  const dt = Math.min(0.05, Math.max(0, (now - lastFrame) / 1000));
+  lastFrame = now;
+
+  BrimPhysics.stepBrim(state, dt, handlePhysicsEvent);
+
+  if (state.charging) {
+    BrimAudio.updateCharge(state.charge, state.fillPct);
+  }
+  const inDome = state.phase === 'play' && state.fillPct >= BrimPhysics.BRIM_DOME_THRESHOLD;
+  const domeIntensity = inDome
+    ? Math.min(1, (state.fillPct - BrimPhysics.BRIM_DOME_THRESHOLD) /
+        (BrimPhysics.BRIM_GOLD_TARGET - BrimPhysics.BRIM_DOME_THRESHOLD))
+    : 0;
+  BrimAudio.updateDomeTension(inDome, domeIntensity);
+
+  // Keep live tabular percentage updating smoothly
+  el('fillReadout').textContent = state.displayFillPct.toFixed(1) + '%';
+
+  const t = msg();
+  BrimRenderer.render(ctx, viewW, viewH, state, {
+    floatCancel: t.floatCancel,
+    floatDome: t.floatDome,
+    floatGold: t.floatGold,
+    hint: state.isRelay ? t.relayHint : t.holdHint
+  });
+
+  requestAnimationFrame(loop);
+}
+
+syncSoundIcon();
+translate();
+resizeStage();
+requestAnimationFrame(loop);
