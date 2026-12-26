@@ -205,11 +205,11 @@ function computeDomeHeight(vessel, fillPct) {
 // Charge fraction [0..1] -> droplet radius & fill volume delta (in fill percentage units!)
 function dropMetricsFromCharge(charge, vessel) {
   const c = brimClamp(charge, 0, 1);
-  const eased = Math.pow(c, 1.25);
+  const eased = Math.pow(c, 1.55);
   // Narrow vessels respond slightly more per drop volume to keep tension crisp
   const neckScale = vessel ? brimClamp(0.22 / vessel.rimHalfW, 0.85, 1.25) : 1.0;
-  const fillDelta = (1.15 + eased * 11.4) * neckScale;
-  const radius = 0.019 + eased * 0.044;
+  const fillDelta = (0.24 + eased * 11.9) * neckScale;
+  const radius = 0.015 + Math.pow(c, 1.1) * 0.048;
   return { fillDelta, radius, charge: c };
 }
 
@@ -376,7 +376,7 @@ function startDropCharge(state) {
   if (state.phase !== 'play' || state.fallingDrop || state.charging) return false;
   state.charging = true;
   state.chargeTime = 0;
-  state.charge = 0.04;
+  state.charge = 0.02;
   return true;
 }
 
@@ -538,7 +538,7 @@ function resolveDropImpact(state, drop) {
     return { outcome: 'spill', reason: 'rim', fillPct: state.fillPct, scoreGain: 0, prevFill };
   }
 
-  // 3. Snap clean golden ceiling (99.75–99.85 -> 99.8% Golden Dome!)
+  // 3. Snap clean golden ceiling (99.74–99.85 -> 99.8% Golden Dome!)
   state.fillPct = nextFill >= 99.74 ? BRIM_GOLD_TARGET : nextFill;
   if (state.fillPct > state.peakFillPct) state.peakFillPct = state.fillPct;
 
@@ -546,8 +546,17 @@ function resolveDropImpact(state, drop) {
   if (state.fillPct >= BRIM_GOLD_TARGET - 0.04 && !state.goldReached) {
     state.goldReached = true;
     hitGold = true;
+    state.phase = 'cleared';
+    state.cupsCleared = (state.cupsCleared || 0) + 1;
+    state.charging = false;
+    state.fallingDrop = null;
     state.goldFlash = 1.0;
-    state.floatingText = { key: 'floatGold', mult: 0, age: 0, dur: 1.6 };
+    state.floatingText = { key: 'floatGold', mult: 0, age: 0, dur: 1.8 };
+    // Calm lingering ripples smoothly into a mirror-still golden dome
+    for (let i = 1; i < BRIM_NODES - 1; i++) {
+      state.h[i] *= 0.25;
+      state.v[i] *= 0.2;
+    }
     outcome = 'gold';
   } else if (state.fillPct >= BRIM_DOME_THRESHOLD && prevFill < BRIM_DOME_THRESHOLD) {
     state.floatingText = { key: 'floatDome', mult: 0, age: 0, dur: 1.25 };
@@ -607,7 +616,7 @@ function stepPhysicsFixed(state, dt, onEvent) {
   // Charge timer (nonlinear ease over 1.45s)
   if (state.charging && state.phase === 'play') {
     state.chargeTime = Math.min(1.45, state.chargeTime + dt);
-    state.charge = brimClamp(state.chargeTime / 1.45, 0.04, 1.0);
+    state.charge = brimClamp(state.chargeTime / 1.45, 0.02, 1.0);
   }
 
   // Falling drop kinematics
@@ -710,7 +719,7 @@ function stepBrim(state, rawDt, onEvent) {
 }
 
 function canPassCup(state) {
-  if (!state || state.phase !== 'play') return false;
+  if (!state || (state.phase !== 'play' && state.phase !== 'cleared')) return false;
   if (state.fillPct < BRIM_RELAY_MIN) return false;
   if (state.fallingDrop || state.charging) return false;
   if (state.isRelay && state.dropsSinceRelay < 1) return false;

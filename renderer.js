@@ -46,6 +46,10 @@ const BrimRenderer = (() => {
     const bottomY = height * 0.77 - extraStem * 0.52;
     const tilt = vessel.tiltRad || 0;
     const pivotY = bottomY - scale * 0.48;
+    const cosT = Math.cos(tilt);
+    const sinT = Math.sin(tilt);
+    const toWorldX = (lx, ly) => cx + (lx - cx) * cosT - (ly - pivotY) * sinT;
+    const toWorldY = (lx, ly) => pivotY + (lx - cx) * sinT + (ly - pivotY) * cosT;
 
     // Subtle tabletop ground glow & contact shadow
     const tableY = bottomY + extraStem + scale * 0.055;
@@ -127,33 +131,49 @@ const BrimRenderer = (() => {
     ctx.fillStyle = backGrad;
     ctx.fill();
 
-    // 2. Clipped interior liquid body
+    // 2. Clipped interior liquid body (counter-rotated to stay true gravity-horizontal!)
     const levelU = BrimPhysics.fillPctToHeightU(vessel, state.table, state.displayFillPct);
     const surfY = bottomY - levelU * scale;
     const hwAtSurf = vessel.profile(Math.min(1, levelU)) * scale;
     const nodes = BrimPhysics.BRIM_NODES;
+    const surfWorldX = toWorldX(cx, surfY);
+    const surfWorldY = toWorldY(cx, surfY);
+    const hwWorld = hwAtSurf / Math.max(0.75, Math.abs(cosT));
+    const waveAmp = BrimPhysics.brimSurfaceWaveEnergy(state);
+    const centerH = (state.h[BrimPhysics.BRIM_CENTER - 1] +
+      state.h[BrimPhysics.BRIM_CENTER] * 2 +
+      state.h[BrimPhysics.BRIM_CENTER + 1]) * 0.25;
+    const inTroughWindow = state.phase === 'play' && waveAmp >= 0.0075 && centerH <= -waveAmp * 0.20;
 
     ctx.save();
     buildVesselPath(ctx, vessel, cx, bottomY, scale);
     ctx.clip();
 
-    // Water fill polygon tracing exact spring wave nodes
+    // Un-rotate inside the glass clip so the water surface stays horizontal under gravity
+    if (Math.abs(tilt) > 0.0001) {
+      ctx.translate(cx, pivotY);
+      ctx.rotate(-tilt);
+      ctx.translate(-cx, -pivotY);
+    }
+
+    // Water fill polygon tracing exact spring wave nodes in gravity-horizontal space
     ctx.beginPath();
-    const spanL = cx - scale * 0.52;
-    const spanR = cx + scale * 0.52;
-    ctx.moveTo(spanL, bottomY + scale * 0.25);
-    ctx.lineTo(spanL, surfY);
+    const spanL = surfWorldX - hwWorld - scale * 0.55;
+    const spanR = surfWorldX + hwWorld + scale * 0.55;
+    const fillBottomY = bottomY + scale * 0.45;
+    ctx.moveTo(spanL, fillBottomY);
+    ctx.lineTo(spanL, surfWorldY);
     for (let i = 0; i < nodes; i++) {
       const f = i / (nodes - 1);
-      const nx = cx - hwAtSurf * 1.06 + f * hwAtSurf * 2.12;
-      const ny = surfY - state.h[i] * scale;
+      const nx = surfWorldX - hwWorld * 1.12 + f * hwWorld * 2.24;
+      const ny = surfWorldY - state.h[i] * scale;
       ctx.lineTo(nx, ny);
     }
-    ctx.lineTo(spanR, surfY);
-    ctx.lineTo(spanR, bottomY + scale * 0.25);
+    ctx.lineTo(spanR, surfWorldY);
+    ctx.lineTo(spanR, fillBottomY);
     ctx.closePath();
 
-    const waterGrad = ctx.createLinearGradient(cx, surfY, cx, bottomY);
+    const waterGrad = ctx.createLinearGradient(surfWorldX, surfWorldY, surfWorldX, bottomY);
     if (isDome) {
       waterGrad.addColorStop(0, isGold ? 'rgba(92, 212, 232, 0.88)' : 'rgba(64, 188, 212, 0.86)');
       waterGrad.addColorStop(0.45, 'rgba(28, 128, 158, 0.90)');
@@ -172,9 +192,9 @@ const BrimRenderer = (() => {
     ctx.lineWidth = Math.max(1.5, scale * 0.008);
     for (let c = 0; c < 2; c++) {
       ctx.beginPath();
-      const baseCY = surfY + (bottomY - surfY) * (0.28 + c * 0.34);
+      const baseCY = surfWorldY + (bottomY - surfWorldY) * (0.28 + c * 0.34);
       for (let s = 0; s <= 18; s++) {
-        const px = cx - scale * 0.38 + (s / 18) * scale * 0.76;
+        const px = surfWorldX - scale * 0.44 + (s / 18) * scale * 0.88;
         const py = baseCY + Math.sin(s * 0.55 + state.ambientPhase * (1.1 + c * 0.4) + c * 2) * scale * 0.018;
         if (s === 0) ctx.moveTo(px, py);
         else ctx.lineTo(px, py);
@@ -188,8 +208,8 @@ const BrimRenderer = (() => {
       ctx.beginPath();
       for (let i = 0; i < nodes; i++) {
         const f = i / (nodes - 1);
-        const nx = cx - hwAtSurf * 1.06 + f * hwAtSurf * 2.12;
-        const ny = surfY - state.h[i] * scale;
+        const nx = surfWorldX - hwWorld * 1.12 + f * hwWorld * 2.24;
+        const ny = surfWorldY - state.h[i] * scale;
         if (i === 0) ctx.moveTo(nx, ny);
         else ctx.lineTo(nx, ny);
       }
@@ -199,17 +219,31 @@ const BrimRenderer = (() => {
       ctx.lineWidth = Math.max(2, scale * 0.010);
       ctx.stroke();
 
-      // Subtle equilibrium hairline showing wave trough vs peak cleanly!
-      if (BrimPhysics.brimSurfaceWaveEnergy(state) > 0.006) {
+      // Equilibrium hairline showing wave trough vs peak cleanly on both light & dark themes
+      if (waveAmp > 0.006) {
         ctx.save();
         ctx.setLineDash([4, 4]);
-        ctx.strokeStyle = 'rgba(255, 255, 255, 0.32)';
-        ctx.lineWidth = 1;
+        ctx.strokeStyle = 'rgba(16, 74, 90, 0.42)';
+        ctx.lineWidth = 1.15;
         ctx.beginPath();
-        ctx.moveTo(cx - hwAtSurf, surfY);
-        ctx.lineTo(cx + hwAtSurf, surfY);
+        ctx.moveTo(surfWorldX - hwWorld * 1.2, surfWorldY);
+        ctx.lineTo(surfWorldX + hwWorld * 1.2, surfWorldY);
         ctx.stroke();
         ctx.restore();
+      }
+
+      // Subtle breathing crystal glint in the center when the wave is in a cancellable trough
+      if (inTroughWindow) {
+        const pulse = 0.55 + Math.sin(state.ambientPhase * 10) * 0.25;
+        const gx = surfWorldX;
+        const gy = surfWorldY - state.h[BrimPhysics.BRIM_CENTER] * scale;
+        const glint = ctx.createRadialGradient(gx, gy, 1, gx, gy, Math.max(8, scale * 0.045));
+        glint.addColorStop(0, `rgba(255, 252, 224, ${0.85 * pulse})`);
+        glint.addColorStop(1, 'rgba(255, 252, 224, 0)');
+        ctx.fillStyle = glint;
+        ctx.beginPath();
+        ctx.arc(gx, gy, Math.max(8, scale * 0.045), 0, Math.PI * 2);
+        ctx.fill();
       }
     }
     ctx.restore(); // end interior liquid clip
@@ -335,20 +369,25 @@ const BrimRenderer = (() => {
     ctx.lineWidth = Math.max(2, scale * 0.010);
     ctx.stroke();
 
-    // Cancel mirror ring feedback!
+    // 6. Splash & overflow droplets (world space aligned with vessel rim)
+    ctx.restore(); // end vessel tilt transform
+
+    const rimWorldX = toWorldX(cx, rimY);
+    const rimWorldY = toWorldY(cx, rimY);
+
+    // Cancel mirror ring feedback (horizontal in world space)
     if (state.cancelFlash > 0.02) {
       const prog = 1 - state.cancelFlash;
       ctx.beginPath();
-      ctx.ellipse(cx, surfY, hwAtSurf * (0.25 + prog * 0.85), Math.max(3, hwAtSurf * 0.12 * (0.4 + prog)), 0, 0, Math.PI * 2);
+      ctx.ellipse(surfWorldX, surfWorldY, hwWorld * (0.25 + prog * 0.85), Math.max(3, hwWorld * 0.12 * (0.4 + prog)), 0, 0, Math.PI * 2);
       ctx.strokeStyle = `rgba(255, 246, 198, ${state.cancelFlash * 0.9})`;
       ctx.lineWidth = 2.5 * state.cancelFlash + 0.8;
       ctx.stroke();
     }
 
-    // 6. Splash & overflow droplets (vessel local space)
     for (const p of state.particles) {
       const alpha = Math.max(0, 1 - p.life / p.maxLife);
-      const px = cx + p.x * scale;
+      const px = rimWorldX + p.x * scale;
       const py = bottomY - p.y * scale;
       ctx.fillStyle = isDome
         ? `rgba(168, 242, 255, ${alpha * 0.9})`
@@ -358,11 +397,9 @@ const BrimRenderer = (() => {
       ctx.fill();
     }
 
-    ctx.restore(); // end vessel tilt transform
-
-    // 7. Pipette tip & growing pendant drop (always vertical world gravity!)
-    const tipY = bottomY - scale * 1.29;
-    const tipX = cx;
+    // 7. Pipette tip & growing pendant drop (always vertical world gravity, aligned to rim center!)
+    const tipY = Math.min(bottomY - scale * 1.29, rimWorldY - scale * 0.24);
+    const tipX = rimWorldX;
 
     // Minimalist glass pipette nozzle
     ctx.save();

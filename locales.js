@@ -66,7 +66,13 @@ const messages = {
     "spillRim": "Wave spilled the rim",
     "soundToggle": "Toggle sound",
     "stageAria": "BRIM vessel — press and hold to drop water",
-    "gameRules": "Hold anywhere on the glass (or hold Space/Enter) to grow a droplet. Release in the wave trough to cancel ripples and push past 95% into the rainbow surface-tension dome (max 99.8%). Above 80%, tap Pass cup to copy a relay URL — friends must land at least one safe drop before passing it back."
+    "gameRules": "Hold anywhere on the glass (or hold Space/Enter) to grow a droplet. Release in the wave trough to cancel ripples and push past 95% into the rainbow surface-tension dome (max 99.8%). Above 80%, tap Pass cup to copy a relay URL — friends must land at least one safe drop before passing it back.",
+    "clearedTitle": "Golden Dome 99.8%!",
+    "nextCupCarry": "Next cup (keep score)",
+    "shareRelay": "Share relay cup",
+    "confirmNewCup": "Tap again to reset",
+    "confirmNewCupToast": "Tap New cup again to discard this cup",
+    "shared": "Shared"
   },
   "zh-TW": {
     "name": "繁體中文",
@@ -133,7 +139,13 @@ const messages = {
     "spillRim": "浪峰翻出杯口",
     "soundToggle": "切換音效",
     "stageAria": "極限張力玻璃容器，按住凝聚水珠並放開落滴",
-    "gameRules": "按住玻璃容器（或按住空白鍵 / Enter）凝聚水珠，放開垂直墜落。在波峰砸大水珠容易飛濺溢出；抓準「波谷瞬間」落滴可物理抵消波浪讓液面平靜。突破 95% 進入彩虹折射穹頂區（極限 99.8%），分數指數暴增！滿 80% 可點「收手丟給朋友」，將杯型、水位與接力次數壓進連結傳給朋友接力。"
+    "gameRules": "按住玻璃容器（或按住空白鍵 / Enter）凝聚水珠，放開垂直墜落。在波峰砸大水珠容易飛濺溢出；抓準「波谷瞬間」落滴可物理抵消波浪讓液面平靜。突破 95% 進入彩虹折射穹頂區（極限 99.8%），分數指數暴增！滿 80% 可點「收手丟給朋友」，將杯型、水位與接力次數壓進連結傳給朋友接力。",
+    "clearedTitle": "完美黃金穹頂 99.8%！",
+    "nextCupCarry": "帶分挑戰下一杯",
+    "shareRelay": "分享接力杯",
+    "confirmNewCup": "再按一次重開",
+    "confirmNewCupToast": "再按一次「下一杯」將放棄目前進度",
+    "shared": "已分享"
   },
   "zh-CN": {
     "name": "简体中文",
@@ -200,7 +212,13 @@ const messages = {
     "spillRim": "浪峰翻出杯口",
     "soundToggle": "切换音效",
     "stageAria": "极限张力玻璃容器，按住凝聚水珠并松开落滴",
-    "gameRules": "按住玻璃容器蓄力凝聚水珠，松开垂直坠落。波谷落滴可抵消波浪，推破 95% 进入彩虹折射穹顶（最高 99.8%）。满 80% 可生成接力链接传给朋友。"
+    "gameRules": "按住玻璃容器蓄力凝聚水珠，松开垂直坠落。波谷落滴可抵消波浪，推破 95% 进入彩虹折射穹顶（最高 99.8%）。满 80% 可生成接力链接传给朋友。",
+    "clearedTitle": "完美黄金穹顶 99.8%！",
+    "nextCupCarry": "带分挑战下一杯",
+    "shareRelay": "分享接力杯",
+    "confirmNewCup": "再按一次重开",
+    "confirmNewCupToast": "再按一次「下一杯」将放弃当前进度",
+    "shared": "已分享"
   },
   "ja": {
     "name": "日本語",
@@ -267,7 +285,13 @@ const messages = {
     "spillRim": "縁を越えた",
     "soundToggle": "音声切替",
     "stageAria": "BRIM ガラス容器",
-    "gameRules": "画面を長押しして水滴を作り、波の谷で離して波を打ち消します。95%超で虹のドーム（最大99.8%）、80%以上で友達へURLリレーできます。"
+    "gameRules": "画面を長押しして水滴を作り、波の谷で離して波を打ち消します。95%超で虹のドーム（最大99.8%）、80%以上で友達へURLリレーできます。",
+    "clearedTitle": "黄金ドーム 99.8% 達成！",
+    "nextCupCarry": "スコアを引継ぎ次へ",
+    "shareRelay": "リレー杯を共有",
+    "confirmNewCup": "もう一度押してリセット",
+    "confirmNewCupToast": "もう一度押すと現在のカップをやり直します",
+    "shared": "共有しました"
   },
   "ko": {
     "name": "한국어",
@@ -334,7 +358,13 @@ const messages = {
     "spillRim": "가장자리를 넘음",
     "soundToggle": "소리 전환",
     "stageAria": "BRIM 유리컵",
-    "gameRules": "길게 눌러 물방울을 키우고 파도 골에서 놓아 물결을 잠재우세요. 95%를 넘기면 무지개 돔, 80% 이상에서 URL 릴레이가 열립니다."
+    "gameRules": "길게 눌러 물방울을 키우고 파도 골에서 놓아 물결을 잠재우세요. 95%를 넘기면 무지개 돔, 80% 이상에서 URL 릴레이가 열립니다.",
+    "clearedTitle": "골든 돔 99.8% 달성!",
+    "nextCupCarry": "점수 유지하며 다음 컵",
+    "shareRelay": "릴레이 컵 공유",
+    "confirmNewCup": "한 번 더 눌러 초기화",
+    "confirmNewCupToast": "한 번 더 누르면 현재 컵을 초기화합니다",
+    "shared": "공유됨"
   },
   "es": {
     "name": "Español",
@@ -401,7 +431,13 @@ const messages = {
     "spillRim": "Ola sobre el borde",
     "soundToggle": "Sonido",
     "stageAria": "Vaso BRIM",
-    "gameRules": "Mantén pulsado para crear una gota y suelta en el valle para calmar las olas. Supera el 95% para la cúpula irisada y pasa el enlace desde el 80%."
+    "gameRules": "Mantén pulsado para crear una gota y suelta en el valle para calmar las olas. Supera el 95% para la cúpula irisada y pasa el enlace desde el 80%.",
+    "clearedTitle": "¡Domo dorado 99.8%!",
+    "nextCupCarry": "Siguiente copa (mantener puntos)",
+    "shareRelay": "Compartir copa",
+    "confirmNewCup": "Pulsa otra vez para reiniciar",
+    "confirmNewCupToast": "Pulsa otra vez para descartar esta copa",
+    "shared": "Compartido"
   },
   "pt": {
     "name": "Português",
@@ -468,7 +504,13 @@ const messages = {
     "spillRim": "Onda na borda",
     "soundToggle": "Som",
     "stageAria": "Copo BRIM",
-    "gameRules": "Segure para crescer a gota e solte no vale da onda para acalmar a água. Passe de 95% para a cúpula prismática e envie o link acima de 80%."
+    "gameRules": "Segure para crescer a gota e solte no vale da onda para acalmar a água. Passe de 95% para a cúpula prismática e envie o link acima de 80%.",
+    "clearedTitle": "Domo dourado 99.8%!",
+    "nextCupCarry": "Próximo copo (manter pontos)",
+    "shareRelay": "Compartilhar copo",
+    "confirmNewCup": "Toque novamente para reiniciar",
+    "confirmNewCupToast": "Toque novamente para descartar este copo",
+    "shared": "Compartilhado"
   },
   "fr": {
     "name": "Français",
@@ -535,7 +577,13 @@ const messages = {
     "spillRim": "Vague au bord",
     "soundToggle": "Son",
     "stageAria": "Récipient BRIM",
-    "gameRules": "Maintenez pour former une goutte et relâchez dans le creux pour annuler les vagues. Au-delà de 95%, le dôme irisé apparaît ; passez le lien dès 80%."
+    "gameRules": "Maintenez pour former une goutte et relâchez dans le creux pour annuler les vagues. Au-delà de 95%, le dôme irisé apparaît ; passez le lien dès 80%.",
+    "clearedTitle": "Dôme d’or 99,8 % !",
+    "nextCupCarry": "Verre suivant (garder le score)",
+    "shareRelay": "Partager ce verre",
+    "confirmNewCup": "Appuyer encore pour réinitialiser",
+    "confirmNewCupToast": "Appuyez encore pour abandonner ce verre",
+    "shared": "Partagé"
   },
   "de": {
     "name": "Deutsch",
@@ -602,7 +650,13 @@ const messages = {
     "spillRim": "Rand überflutet",
     "soundToggle": "Ton",
     "stageAria": "BRIM Gefäß",
-    "gameRules": "Halten für größeren Tropfen, im Wellental loslassen zum Glätten. Über 95% entsteht die Regenbogen-Kuppel (bis 99.8%). Ab 80% als Link weitergeben."
+    "gameRules": "Halten für größeren Tropfen, im Wellental loslassen zum Glätten. Über 95% entsteht die Regenbogen-Kuppel (bis 99.8%). Ab 80% als Link weitergeben.",
+    "clearedTitle": "Goldene Kuppel 99,8 %!",
+    "nextCupCarry": "Nächstes Glas (Punkte behalten)",
+    "shareRelay": "Glas teilen",
+    "confirmNewCup": "Erneut tippen zum Zurücksetzen",
+    "confirmNewCupToast": "Erneut tippen, um dieses Glas zu verwerfen",
+    "shared": "Geteilt"
   },
   "it": {
     "name": "Italiano",
@@ -669,7 +723,13 @@ const messages = {
     "spillRim": "Onda oltre il bordo",
     "soundToggle": "Audio",
     "stageAria": "Vaso BRIM",
-    "gameRules": "Tieni premuto per far crescere la goccia e rilascia nella valle dell’onda. Oltre il 95% compare la cupola iridescente; passa il link dall’80%."
+    "gameRules": "Tieni premuto per far crescere la goccia e rilascia nella valle dell’onda. Oltre il 95% compare la cupola iridescente; passa il link dall’80%.",
+    "clearedTitle": "Cupola d’oro 99,8%!",
+    "nextCupCarry": "Prossimo bicchiere (tieni punti)",
+    "shareRelay": "Condividi bicchiere",
+    "confirmNewCup": "Tocca ancora per riavviare",
+    "confirmNewCupToast": "Tocca ancora per scartare questo bicchiere",
+    "shared": "Condiviso"
   },
   "ru": {
     "name": "Русский",
@@ -736,7 +796,13 @@ const messages = {
     "spillRim": "Через край",
     "soundToggle": "Звук",
     "stageAria": "Сосуд BRIM",
-    "gameRules": "Удерживайте, чтобы вырастить каплю, и отпускайте во впадине волны. После 95% — радужный купол, с 80% можно передать ссылку."
+    "gameRules": "Удерживайте, чтобы вырастить каплю, и отпускайте во впадине волны. После 95% — радужный купол, с 80% можно передать ссылку.",
+    "clearedTitle": "Золотой купол 99.8%!",
+    "nextCupCarry": "Следующий бокал (с очками)",
+    "shareRelay": "Поделиться бокалом",
+    "confirmNewCup": "Нажмите ещё раз для сброса",
+    "confirmNewCupToast": "Нажмите ещё раз, чтобы сбросить бокал",
+    "shared": "Отправлено"
   },
   "tr": {
     "name": "Türkçe",
@@ -803,7 +869,13 @@ const messages = {
     "spillRim": "Kenardan taştı",
     "soundToggle": "Ses",
     "stageAria": "BRIM kabı",
-    "gameRules": "Damlayı büyütmek için basılı tut, dalga çukurunda bırak. %95 üzerinde gökkuşağı kubbesi, %80 üzerinde bağlantı paylaşımı açılır."
+    "gameRules": "Damlayı büyütmek için basılı tut, dalga çukurunda bırak. %95 üzerinde gökkuşağı kubbesi, %80 üzerinde bağlantı paylaşımı açılır.",
+    "clearedTitle": "Altın Kubbe %99,8!",
+    "nextCupCarry": "Sonraki bardak (puanı koru)",
+    "shareRelay": "Bardağı paylaş",
+    "confirmNewCup": "Sıfırlamak için tekrar dokun",
+    "confirmNewCupToast": "Bu bardağı sıfırlamak için tekrar dokun",
+    "shared": "Paylaşıldı"
   },
   "ar": {
     "name": "العربية",
@@ -870,7 +942,13 @@ const messages = {
     "spillRim": "تجاوز الحافة",
     "soundToggle": "الصوت",
     "stageAria": "وعاء BRIM",
-    "gameRules": "اضغط مطولاً لتكبير القطرة وأفلتها في قاع الموجة لتهدئة السطح. فوق 95% تتكون قبة قوس قزح، ومن 80% يمكنك تمرير الرابط."
+    "gameRules": "اضغط مطولاً لتكبير القطرة وأفلتها في قاع الموجة لتهدئة السطح. فوق 95% تتكون قبة قوس قزح، ومن 80% يمكنك تمرير الرابط.",
+    "clearedTitle": "القبة الذهبية 99.8%!",
+    "nextCupCarry": "الكوب التالي (مع النقاط)",
+    "shareRelay": "مشاركة الكوب",
+    "confirmNewCup": "اضغط مرة أخرى لإعادة البدء",
+    "confirmNewCupToast": "اضغط مرة أخرى لتجاهل هذا الكوب",
+    "shared": "تمت المشاركة"
   },
   "hi": {
     "name": "हिन्दी",
@@ -937,7 +1015,13 @@ const messages = {
     "spillRim": "किनारे से बाहर",
     "soundToggle": "ध्वनि",
     "stageAria": "BRIM पात्र",
-    "gameRules": "बूंद बड़ी करने के लिए दबाएँ और लहर के गर्त में छोड़ें। 95% से ऊपर इंद्रधनुष गुंबद बनता है, और 80% से लिंक आगे भेज सकते हैं।"
+    "gameRules": "बूंद बड़ी करने के लिए दबाएँ और लहर के गर्त में छोड़ें। 95% से ऊपर इंद्रधनुष गुंबद बनता है, और 80% से लिंक आगे भेज सकते हैं।",
+    "clearedTitle": "गोल्डन डोम 99.8%!",
+    "nextCupCarry": "अगला कप (स्कोर रखें)",
+    "shareRelay": "रिले कप साझा करें",
+    "confirmNewCup": "रीसेट करने के लिए फिर टैप करें",
+    "confirmNewCupToast": "इस कप को छोड़ने के लिए फिर टैप करें",
+    "shared": "साझा किया गया"
   },
   "bn": {
     "name": "বাংলা",
@@ -1004,7 +1088,13 @@ const messages = {
     "spillRim": "কিনারা পেরিয়েছে",
     "soundToggle": "শব্দ",
     "stageAria": "BRIM পাত্র",
-    "gameRules": "ফোঁটা বড় করতে চেপে ধরুন এবং ঢেউয়ের খাদে ছাড়ুন। 95%-এর পরে রংধনু গম্বুজ তৈরি হয়, 80%-এ লিংক পাঠানো যায়।"
+    "gameRules": "ফোঁটা বড় করতে চেপে ধরুন এবং ঢেউয়ের খাদে ছাড়ুন। 95%-এর পরে রংধনু গম্বুজ তৈরি হয়, 80%-এ লিংক পাঠানো যায়।",
+    "clearedTitle": "গোল্ডেন ডোম ৯৯.৮%!",
+    "nextCupCarry": "পরবর্তী কাপ (স্কোর রাখুন)",
+    "shareRelay": "কাপ শেয়ার করুন",
+    "confirmNewCup": "রিসেট করতে আবার ট্যাপ করুন",
+    "confirmNewCupToast": "এই কাপটি বাদ দিতে আবার ট্যাপ করুন",
+    "shared": "শেয়ার হয়েছে"
   },
   "id": {
     "name": "Bahasa Indonesia",
@@ -1071,7 +1161,13 @@ const messages = {
     "spillRim": "Melewati bibir",
     "soundToggle": "Suara",
     "stageAria": "Wadah BRIM",
-    "gameRules": "Tahan untuk menumbuhkan tetesan dan lepas di lembah ombak untuk meredam air. Lewat 95% masuk kubah pelangi; di 80% tautan bisa dioper."
+    "gameRules": "Tahan untuk menumbuhkan tetesan dan lepas di lembah ombak untuk meredam air. Lewat 95% masuk kubah pelangi; di 80% tautan bisa dioper.",
+    "clearedTitle": "Kubah Emas 99,8%!",
+    "nextCupCarry": "Gelas berikutnya (simpan skor)",
+    "shareRelay": "Bagikan gelas",
+    "confirmNewCup": "Ketuk lagi untuk ulang",
+    "confirmNewCupToast": "Ketuk lagi untuk membuang gelas ini",
+    "shared": "Dibagikan"
   },
   "vi": {
     "name": "Tiếng Việt",
@@ -1138,7 +1234,13 @@ const messages = {
     "spillRim": "Vượt mép cốc",
     "soundToggle": "Âm thanh",
     "stageAria": "Cốc BRIM",
-    "gameRules": "Giữ để tạo giọt nước và thả đúng đáy sóng để làm phẳng mặt nước. Trên 95% hiện vòm cầu vồng; từ 80% có thể chuyền liên kết."
+    "gameRules": "Giữ để tạo giọt nước và thả đúng đáy sóng để làm phẳng mặt nước. Trên 95% hiện vòm cầu vồng; từ 80% có thể chuyền liên kết.",
+    "clearedTitle": "Vòm vàng 99,8%!",
+    "nextCupCarry": "Ly tiếp theo (giữ điểm)",
+    "shareRelay": "Chia sẻ ly tiếp sức",
+    "confirmNewCup": "Chạm lại để làm mới",
+    "confirmNewCupToast": "Chạm lại để bỏ ly hiện tại",
+    "shared": "Đã chia sẻ"
   },
   "th": {
     "name": "ไทย",
@@ -1205,7 +1307,13 @@ const messages = {
     "spillRim": "ล้นขอบแก้ว",
     "soundToggle": "เสียง",
     "stageAria": "แก้ว BRIM",
-    "gameRules": "กดค้างเพื่อปั้นหยดน้ำและปล่อยที่ท้องคลื่นเพื่อทำให้ผิวน้ำนิ่ง เกิน 95% จะเกิดโดมรุ้ง และ 80% ขึ้นไปส่งลิงก์ต่อให้เพื่อนได้"
+    "gameRules": "กดค้างเพื่อปั้นหยดน้ำและปล่อยที่ท้องคลื่นเพื่อทำให้ผิวน้ำนิ่ง เกิน 95% จะเกิดโดมรุ้ง และ 80% ขึ้นไปส่งลิงก์ต่อให้เพื่อนได้",
+    "clearedTitle": "โดมทอง 99.8% สำเร็จ!",
+    "nextCupCarry": "แก้วถัดไป (เก็บคะแนน)",
+    "shareRelay": "แชร์แก้วส่งต่อ",
+    "confirmNewCup": "แตะอีกครั้งเพื่อเริ่มใหม่",
+    "confirmNewCupToast": "แตะอีกครั้งเพื่อทิ้งแก้วนี้",
+    "shared": "แชร์แล้ว"
   }
 };
 

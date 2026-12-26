@@ -343,3 +343,33 @@ test('interactive controls with ids in index.html are wired in scripts', () => {
     assert.ok(wired, `Orphan <${tag} id="${id}"> in index.html is never referenced by any script`);
   }
 });
+
+test('physics micro-drop precision and 99.8% golden dome clear flow', () => {
+  const BrimPhysics = createRequire(import.meta.url)('../physics.js');
+  for (const id of BrimPhysics.BRIM_ORDER) {
+    const v = BrimPhysics.getVessel(id);
+    const minDrop = BrimPhysics.dropMetricsFromCharge(0.02, v);
+    assert.ok(minDrop.fillDelta <= 0.4, `${id} min drop too large: ${minDrop.fillDelta}`);
+    assert.ok(minDrop.fillDelta >= 0.2, `${id} min drop too small: ${minDrop.fillDelta}`);
+  }
+  const st = BrimPhysics.createBrimState({ mode: 'endless', vesselId: 'narrow' });
+  st.fillPct = 99.5;
+  st.displayFillPct = 99.5;
+  st.h.fill(0);
+  st.v.fill(0);
+  assert.equal(BrimPhysics.startDropCharge(st), true);
+  assert.ok(BrimPhysics.releaseDropCharge(st));
+  let clearedEvent = null;
+  for (let i = 0; i < 60 && st.phase === 'play'; i++) {
+    BrimPhysics.stepBrim(st, 0.03, evt => {
+      if (evt.type === 'impact') clearedEvent = evt;
+    });
+  }
+  assert.equal(st.phase, 'cleared');
+  assert.equal(st.fillPct, BrimPhysics.BRIM_GOLD_TARGET);
+  assert.equal(st.goldReached, true);
+  assert.equal(st.cupsCleared, 1);
+  assert.equal(clearedEvent?.hitGold, true);
+  assert.equal(BrimPhysics.canPassCup(st), true);
+  assert.equal(BrimPhysics.startDropCharge(st), false);
+});

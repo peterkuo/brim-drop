@@ -64,15 +64,48 @@ let state = incomingRelay
   : BrimPhysics.createBrimState({ mode: 'endless', vesselId: 'narrow' });
 
 let activeShareUrl = '';
-let resultMode = ''; // '' | 'spill' | 'share'
+let resultMode = ''; // '' | 'spill' | 'share' | 'cleared'
 let toastTimer = null;
+let confirmResetTimer = null;
+let confirmResetPending = false;
+let clearCardTimer = null;
+
+function clearResetConfirm() {
+  if (!confirmResetPending) return;
+  confirmResetPending = false;
+  clearTimeout(confirmResetTimer);
+  confirmResetTimer = null;
+  const btn = el('newCup');
+  btn.classList.remove('btn-confirm');
+  el('newCupLabel').textContent = msg().newCup;
+}
+
+function focusStage() {
+  if (document.activeElement && document.activeElement !== canvas &&
+      document.activeElement.tagName === 'BUTTON') {
+    document.activeElement.blur();
+  }
+  canvas.focus({ preventScroll: true });
+}
 
 function showToast(text) {
   const toast = el('toast');
   toast.textContent = text;
   toast.hidden = false;
+  try {
+    if (typeof toast.showPopover === 'function' && !toast.matches(':popover-open')) {
+      toast.showPopover();
+    }
+  } catch {}
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => { toast.hidden = true; }, 1900);
+  toastTimer = setTimeout(() => {
+    try {
+      if (typeof toast.hidePopover === 'function' && toast.matches(':popover-open')) {
+        toast.hidePopover();
+      }
+    } catch {}
+    toast.hidden = true;
+  }, 1900);
 }
 
 function copyText(text) {
@@ -144,7 +177,7 @@ function syncHUD() {
   el('scoreReadout').textContent = state.score.toLocaleString('en-US');
 
   const comboBadge = el('comboBadge');
-  if (state.goldReached && state.phase === 'play') {
+  if (state.goldReached && (state.phase === 'play' || state.phase === 'cleared')) {
     comboBadge.hidden = false;
     comboBadge.textContent = t.floatGold;
   } else if (state.combo >= 1) {
@@ -161,13 +194,16 @@ function syncHUD() {
   const bestShow = state.mode === 'daily' ? dailyBest : stats.bestFill;
   el('bestReadout').textContent = bestShow > 0 ? t.bestLabel + ' ' + bestShow.toFixed(1) + '%' : '';
 
-  // Pass cup button logic
+  // Pass cup button logic (stays secondary until 80% unlocked, then highlights primary)
   const passBtn = el('passCup');
   const passLabel = el('passCupLabel');
+  const canPass = BrimPhysics.canPassCup(state);
+  passBtn.classList.toggle('btn-primary', canPass);
+  passBtn.classList.toggle('btn-secondary', !canPass);
   if (state.phase === 'gameover') {
     passBtn.disabled = true;
     passLabel.textContent = t.spilled;
-  } else if (BrimPhysics.canPassCup(state)) {
+  } else if (canPass) {
     passBtn.disabled = false;
     passLabel.textContent = t.passCup;
   } else if (state.isRelay && state.dropsSinceRelay < 1) {
@@ -176,6 +212,10 @@ function syncHUD() {
   } else {
     passBtn.disabled = true;
     passLabel.textContent = t.passAt80;
+  }
+
+  if (!confirmResetPending) {
+    el('newCupLabel').textContent = t.newCup;
   }
 }
 
@@ -205,30 +245,60 @@ function updateStatsRecord() {
 function hideResultCard() {
   resultMode = '';
   el('resultCard').hidden = true;
+  el('actionBar').hidden = false;
+}
+
+function shareOrCopyRelay(url) {
+  const t = msg();
+  const vesselLabel = t[state.vessel.labelKey] || state.vessel.id;
+  const shareData = {
+    title: 'BRIM',
+    text: vesselLabel + ' · ' + state.fillPct.toFixed(1) + '%',
+    url
+  };
+  if (navigator.share && typeof navigator.share === 'function') {
+    return navigator.share(shareData)
+      .then(() => { showToast(t.shared); })
+      .catch(err => {
+        if (err && err.name === 'AbortError') return;
+        return copyText(url).then(ok => showToast(ok ? t.copied : t.copyFailed));
+      });
+  }
+  return copyText(url).then(ok => {
+    showToast(ok ? t.copied : t.copyFailed);
+  });
 }
 
 function openResultCard(mode) {
   const t = msg();
+  clearResetConfirm();
   resultMode = mode;
   const card = el('resultCard');
   const title = el('resultTitle');
   const line = el('resultStats');
-  const urlRow = el('relayUrlRow');
-  const urlInput = el('relayUrlInput');
+  const shareBtn = el('shareRelayBtn');
   const contBtn = el('continueBtn');
+  const retryBtn = el('retryBtn');
 
   const vesselLabel = t[state.vessel.labelKey] || state.vessel.id;
-  if (mode === 'share') {
+  if (mode === 'cleared') {
+    activeShareUrl = BrimPhysics.canPassCup(state) ? makeRelayUrl() : '';
+    title.textContent = t.clearedTitle;
+    line.textContent = vesselLabel + ' · ' + state.fillPct.toFixed(1) + '% · ' +
+      t.dropsLabel + ' ' + state.drops + ' · ' +
+      t.cancelsLabel + ' ' + state.cancels + ' · ' +
+      t.scoreLabel + ' ' + state.score.toLocaleString('en-US');
+    shareBtn.hidden = !activeShareUrl;
+    contBtn.hidden = true;
+    retryBtn.textContent = state.mode === 'endless' ? t.nextCupCarry : t.newCup;
+  } else if (mode === 'share') {
     activeShareUrl = makeRelayUrl();
     title.textContent = t.relayReady + ' · #' + (state.incomingChain + 1);
     line.textContent = vesselLabel + ' · ' + state.fillPct.toFixed(1) + '% · ' +
       t.scoreLabel + ' ' + state.score.toLocaleString('en-US');
-    urlRow.hidden = false;
-    urlInput.value = activeShareUrl;
-    contBtn.hidden = false;
-    copyText(activeShareUrl).then(ok => {
-      if (ok) showToast(t.copied);
-    });
+    shareBtn.hidden = false;
+    contBtn.hidden = state.phase !== 'play';
+    retryBtn.textContent = t.newCup;
   } else {
     activeShareUrl = '';
     const reasonKey = state.spillReason === 'volume' ? 'spillVolume'
@@ -238,13 +308,18 @@ function openResultCard(mode) {
       t.dropsLabel + ' ' + state.drops + ' · ' +
       t.cancelsLabel + ' ' + state.cancels + ' · ' +
       t.scoreLabel + ' ' + state.score.toLocaleString('en-US');
-    urlRow.hidden = true;
+    shareBtn.hidden = true;
     contBtn.hidden = true;
+    retryBtn.textContent = t.newCup;
   }
+  el('actionBar').hidden = true;
   card.hidden = false;
 }
 
 function startCup(mode, advanceVessel) {
+  clearTimeout(clearCardTimer);
+  clearCardTimer = null;
+  clearResetConfirm();
   BrimAudio.stopCharge();
   BrimAudio.updateDomeTension(false, 0);
   hideResultCard();
@@ -254,11 +329,16 @@ function startCup(mode, advanceVessel) {
   const nextMode = mode || state.mode;
   let nextVesselId = state.vessel.id;
   let carryScore = 0;
+  let nextCleared = 0;
   if (nextMode === 'endless') {
     if (advanceVessel) {
       const idx = (state.vesselIndex + 1) % BrimPhysics.BRIM_ORDER.length;
       nextVesselId = BrimPhysics.BRIM_ORDER[idx];
-      carryScore = state.phase === 'play' ? state.score : 0;
+      // Only a cleared 99.8% Golden Dome carries score into the next vessel
+      if (state.phase === 'cleared') {
+        carryScore = state.score;
+        nextCleared = state.cupsCleared || 0;
+      }
     } else if (state.vessel.id === 'daily') {
       nextVesselId = BrimPhysics.BRIM_ORDER[0];
     }
@@ -266,7 +346,8 @@ function startCup(mode, advanceVessel) {
   state = BrimPhysics.createBrimState({
     mode: nextMode,
     vesselId: nextVesselId,
-    dailyDate: BrimPhysics.brimTodayISO()
+    dailyDate: BrimPhysics.brimTodayISO(),
+    cupsCleared: nextCleared
   });
   if (carryScore > 0) state.score = carryScore;
   syncHUD();
@@ -282,7 +363,6 @@ function translate() {
   for (const id of ['language', 'help', 'close']) el(id).setAttribute('aria-label', t[id]);
   el('sound').setAttribute('aria-label', t.soundToggle);
   el('stage').setAttribute('aria-label', t.stageAria);
-  el('relayUrlInput').setAttribute('aria-label', t.relayLinkLabel);
   for (const node of document.querySelectorAll('[data-text]')) {
     if (t[node.dataset.text]) node.textContent = t[node.dataset.text];
   }
@@ -314,41 +394,54 @@ el('sound').onclick = () => {
   BrimAudio.setMuted(next);
   try { localStorage.setItem(muteStorageKey, next ? '1' : '0'); } catch {}
   syncSoundIcon();
+  focusStage();
 };
 
 el('modeEndless').onclick = () => {
   BrimAudio.unlock();
   if (state.mode !== 'endless') startCup('endless', false);
+  focusStage();
 };
 
 el('modeDaily').onclick = () => {
   BrimAudio.unlock();
   if (state.mode !== 'daily') startCup('daily', false);
+  focusStage();
 };
 
 el('newCup').onclick = () => {
   BrimAudio.unlock();
-  const advance = state.mode === 'endless' && (state.drops > 0 || state.phase === 'gameover');
+  if (state.phase === 'play' && state.drops > 0 && !confirmResetPending) {
+    confirmResetPending = true;
+    el('newCup').classList.add('btn-confirm');
+    el('newCupLabel').textContent = msg().confirmNewCup;
+    showToast(msg().confirmNewCupToast);
+    clearTimeout(confirmResetTimer);
+    confirmResetTimer = setTimeout(clearResetConfirm, 3000);
+    focusStage();
+    return;
+  }
+  const advance = state.mode === 'endless' && (state.phase === 'cleared' || state.phase === 'gameover');
   startCup(state.mode, advance);
+  focusStage();
 };
 
 el('passCup').onclick = () => {
   if (!BrimPhysics.canPassCup(state)) return;
   BrimAudio.unlock();
   openResultCard('share');
+  shareOrCopyRelay(activeShareUrl);
 };
 
-el('copyRelayBtn').onclick = () => {
+el('shareRelayBtn').onclick = () => {
   if (!activeShareUrl) activeShareUrl = makeRelayUrl();
-  copyText(activeShareUrl).then(ok => {
-    showToast(ok ? msg().copied : msg().copyFailed);
-  });
+  shareOrCopyRelay(activeShareUrl);
 };
 
 el('copyReportBtn').onclick = () => {
   const t = msg();
   const vesselLabel = t[state.vessel.labelKey] || state.vessel.id;
-  const shareUrl = BrimPhysics.canPassCup(state) ? makeRelayUrl() : '';
+  const shareUrl = BrimPhysics.canPassCup(state) ? makeRelayUrl() : buildShareBaseUrl();
   const report = BrimPhysics.buildEmojiReport(state, vesselLabel, shareUrl, RELEASE + ' · Beta');
   copyText(report).then(ok => {
     showToast(ok ? t.reportCopied : t.copyFailed);
@@ -357,16 +450,20 @@ el('copyReportBtn').onclick = () => {
 
 el('continueBtn').onclick = () => {
   hideResultCard();
+  focusStage();
 };
 
 el('retryBtn').onclick = () => {
   BrimAudio.unlock();
-  startCup(state.mode, state.mode === 'endless' && state.peakFillPct >= 95);
+  const advance = state.mode === 'endless' && (state.phase === 'cleared' || state.peakFillPct >= 95);
+  startCup(state.mode, advance);
+  focusStage();
 };
 
 // Pointer & keyboard hold-to-charge controls
 function beginHold() {
-  if (dialog.open || resultMode === 'share' || state.phase !== 'play') return;
+  if (dialog.open || !el('resultCard').hidden || state.phase !== 'play') return;
+  clearResetConfirm();
   BrimAudio.unlock();
   if (BrimPhysics.startDropCharge(state)) {
     BrimAudio.startCharge();
@@ -391,20 +488,35 @@ window.addEventListener('pointercancel', () => {
   BrimPhysics.cancelDropCharge(state);
 });
 
-canvas.addEventListener('keydown', e => {
+function isGameKeyTarget(target) {
+  if (!target) return true;
+  const tag = target.tagName;
+  if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA' || tag === 'A') return false;
+  return true;
+}
+
+window.addEventListener('keydown', e => {
+  if (dialog.open || !el('resultCard').hidden) return;
   if (e.repeat || (e.key !== ' ' && e.key !== 'Enter')) return;
+  if (e.key === 'Enter' && document.activeElement && document.activeElement.tagName === 'BUTTON') return;
+  if (!isGameKeyTarget(e.target)) return;
   e.preventDefault();
+  if (document.activeElement && document.activeElement.tagName === 'BUTTON') {
+    document.activeElement.blur();
+  }
   beginHold();
 });
-canvas.addEventListener('keyup', e => {
+window.addEventListener('keyup', e => {
   if (e.key !== ' ' && e.key !== 'Enter') return;
+  if (!state.charging) return;
   e.preventDefault();
   endHold();
 });
 
 // Used by site.js before reloading an installed app update
 function brimCanUpdate() {
-  return !state.charging && !state.fallingDrop && (state.drops === 0 || state.phase === 'gameover');
+  return !state.charging && !state.fallingDrop &&
+    (state.drops === 0 || state.phase === 'gameover' || state.phase === 'cleared');
 }
 
 // Responsive DPR canvas sizing
@@ -448,6 +560,12 @@ function handlePhysicsEvent(evt) {
       BrimAudio.playCancelChime(evt.combo || 1);
     } else if (evt.hitGold) {
       BrimAudio.playGoldenChord();
+      BrimAudio.stopCharge();
+      BrimAudio.updateDomeTension(false, 0);
+      clearTimeout(clearCardTimer);
+      clearCardTimer = setTimeout(() => {
+        if (state.phase === 'cleared') openResultCard('cleared');
+      }, 480);
     }
     updateStatsRecord();
     syncHUD();
