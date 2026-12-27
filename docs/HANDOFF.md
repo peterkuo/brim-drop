@@ -47,3 +47,5 @@ node tools/preview.mjs
 - 本機已移除 `.github/workflows/verify.yml`（避免本機 gh token 缺 `workflow` scope 擋 push）。
 - 未修改 `webApps` 公開目錄（依排程交由主協調對話統一更新）。
 - 實機待測：iOS Safari / Android Chrome 主畫面安全區、WebAudio 音量手感、長時間連續觸控與 `#b=` 社群 App 內建瀏覽器開啟體驗。
+
+- 2026-12-27 (v003): 依 R105/R154 補齊 `[hidden] { display: none !important; }` / `#toast:not(:popover-open):not(.show)` 防護，`stability-lint` 0 錯誤與 `stability-smoke` 8/8 通過。
