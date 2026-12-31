@@ -72,7 +72,8 @@ const messages = {
     "shareRelay": "Share relay cup",
     "confirmNewCup": "Tap again to reset",
     "confirmNewCupToast": "Tap New cup again to discard this cup",
-    "shared": "Shared"
+    "shared": "Shared",
+    "shareApp": "Share this app"
   },
   "zh-TW": {
     "name": "繁體中文",
@@ -145,7 +146,8 @@ const messages = {
     "shareRelay": "分享接力杯",
     "confirmNewCup": "再按一次重開",
     "confirmNewCupToast": "再按一次「下一杯」將放棄目前進度",
-    "shared": "已分享"
+    "shared": "已分享",
+    "shareApp": "分享這個 App"
   },
   "zh-CN": {
     "name": "简体中文",
@@ -218,7 +220,8 @@ const messages = {
     "shareRelay": "分享接力杯",
     "confirmNewCup": "再按一次重开",
     "confirmNewCupToast": "再按一次「下一杯」将放弃当前进度",
-    "shared": "已分享"
+    "shared": "已分享",
+    "shareApp": "分享这个 App"
   },
   "ja": {
     "name": "日本語",
@@ -291,7 +294,8 @@ const messages = {
     "shareRelay": "リレー杯を共有",
     "confirmNewCup": "もう一度押してリセット",
     "confirmNewCupToast": "もう一度押すと現在のカップをやり直します",
-    "shared": "共有しました"
+    "shared": "共有しました",
+    "shareApp": "このアプリを共有"
   },
   "ko": {
     "name": "한국어",
@@ -364,7 +368,8 @@ const messages = {
     "shareRelay": "릴레이 컵 공유",
     "confirmNewCup": "한 번 더 눌러 초기화",
     "confirmNewCupToast": "한 번 더 누르면 현재 컵을 초기화합니다",
-    "shared": "공유됨"
+    "shared": "공유됨",
+    "shareApp": "이 앱 공유하기"
   },
   "es": {
     "name": "Español",
@@ -437,7 +442,8 @@ const messages = {
     "shareRelay": "Compartir copa",
     "confirmNewCup": "Pulsa otra vez para reiniciar",
     "confirmNewCupToast": "Pulsa otra vez para descartar esta copa",
-    "shared": "Compartido"
+    "shared": "Compartido",
+    "shareApp": "Compartir esta app"
   },
   "pt": {
     "name": "Português",
@@ -510,7 +516,8 @@ const messages = {
     "shareRelay": "Compartilhar copo",
     "confirmNewCup": "Toque novamente para reiniciar",
     "confirmNewCupToast": "Toque novamente para descartar este copo",
-    "shared": "Compartilhado"
+    "shared": "Compartilhado",
+    "shareApp": "Compartilhar este app"
   },
   "fr": {
     "name": "Français",
@@ -583,7 +590,8 @@ const messages = {
     "shareRelay": "Partager ce verre",
     "confirmNewCup": "Appuyer encore pour réinitialiser",
     "confirmNewCupToast": "Appuyez encore pour abandonner ce verre",
-    "shared": "Partagé"
+    "shared": "Partagé",
+    "shareApp": "Partager cette app"
   },
   "de": {
     "name": "Deutsch",
@@ -656,7 +664,8 @@ const messages = {
     "shareRelay": "Glas teilen",
     "confirmNewCup": "Erneut tippen zum Zurücksetzen",
     "confirmNewCupToast": "Erneut tippen, um dieses Glas zu verwerfen",
-    "shared": "Geteilt"
+    "shared": "Geteilt",
+    "shareApp": "Diese App teilen"
   },
   "it": {
     "name": "Italiano",
@@ -729,7 +738,8 @@ const messages = {
     "shareRelay": "Condividi bicchiere",
     "confirmNewCup": "Tocca ancora per riavviare",
     "confirmNewCupToast": "Tocca ancora per scartare questo bicchiere",
-    "shared": "Condiviso"
+    "shared": "Condiviso",
+    "shareApp": "Condividi questa app"
   },
   "ru": {
     "name": "Русский",
@@ -802,7 +812,8 @@ const messages = {
     "shareRelay": "Поделиться бокалом",
     "confirmNewCup": "Нажмите ещё раз для сброса",
     "confirmNewCupToast": "Нажмите ещё раз, чтобы сбросить бокал",
-    "shared": "Отправлено"
+    "shared": "Отправлено",
+    "shareApp": "Поделиться приложением"
   },
   "tr": {
     "name": "Türkçe",
@@ -875,7 +886,8 @@ const messages = {
     "shareRelay": "Bardağı paylaş",
     "confirmNewCup": "Sıfırlamak için tekrar dokun",
     "confirmNewCupToast": "Bu bardağı sıfırlamak için tekrar dokun",
-    "shared": "Paylaşıldı"
+    "shared": "Paylaşıldı",
+    "shareApp": "Bu uygulamayı paylaş"
   },
   "ar": {
     "name": "العربية",
@@ -948,7 +960,8 @@ const messages = {
     "shareRelay": "مشاركة الكوب",
     "confirmNewCup": "اضغط مرة أخرى لإعادة البدء",
     "confirmNewCupToast": "اضغط مرة أخرى لتجاهل هذا الكوب",
-    "shared": "تمت المشاركة"
+    "shared": "تمت المشاركة",
+    "shareApp": "شارك هذا التطبيق"
   },
   "hi": {
     "name": "हिन्दी",
@@ -1021,7 +1034,8 @@ const messages = {
     "shareRelay": "रिले कप साझा करें",
     "confirmNewCup": "रीसेट करने के लिए फिर टैप करें",
     "confirmNewCupToast": "इस कप को छोड़ने के लिए फिर टैप करें",
-    "shared": "साझा किया गया"
+    "shared": "साझा किया गया",
+    "shareApp": "यह ऐप शेयर करें"
   },
   "bn": {
     "name": "বাংলা",
@@ -1094,7 +1108,8 @@ const messages = {
     "shareRelay": "কাপ শেয়ার করুন",
     "confirmNewCup": "রিসেট করতে আবার ট্যাপ করুন",
     "confirmNewCupToast": "এই কাপটি বাদ দিতে আবার ট্যাপ করুন",
-    "shared": "শেয়ার হয়েছে"
+    "shared": "শেয়ার হয়েছে",
+    "shareApp": "এই অ্যাপটি শেয়ার করুন"
   },
   "id": {
     "name": "Bahasa Indonesia",
@@ -1167,7 +1182,8 @@ const messages = {
     "shareRelay": "Bagikan gelas",
     "confirmNewCup": "Ketuk lagi untuk ulang",
     "confirmNewCupToast": "Ketuk lagi untuk membuang gelas ini",
-    "shared": "Dibagikan"
+    "shared": "Dibagikan",
+    "shareApp": "Bagikan aplikasi ini"
   },
   "vi": {
     "name": "Tiếng Việt",
@@ -1240,7 +1256,8 @@ const messages = {
     "shareRelay": "Chia sẻ ly tiếp sức",
     "confirmNewCup": "Chạm lại để làm mới",
     "confirmNewCupToast": "Chạm lại để bỏ ly hiện tại",
-    "shared": "Đã chia sẻ"
+    "shared": "Đã chia sẻ",
+    "shareApp": "Chia sẻ ứng dụng này"
   },
   "th": {
     "name": "ไทย",
@@ -1313,7 +1330,8 @@ const messages = {
     "shareRelay": "แชร์แก้วส่งต่อ",
     "confirmNewCup": "แตะอีกครั้งเพื่อเริ่มใหม่",
     "confirmNewCupToast": "แตะอีกครั้งเพื่อทิ้งแก้วนี้",
-    "shared": "แชร์แล้ว"
+    "shared": "แชร์แล้ว",
+    "shareApp": "แชร์แอปนี้"
   }
 };
 
